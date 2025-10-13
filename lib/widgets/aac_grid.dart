@@ -28,7 +28,10 @@ class AACGrid extends StatefulWidget {
 class _AACGridState extends State<AACGrid> {
   String? _hoveredItemId;
   DateTime? _hoverStartTime;
+  String? _candidateItemId;
+  DateTime? _candidateStartTime;
   final GlobalKey _gridKey = GlobalKey();
+  static const Duration _minDwellTime = Duration(milliseconds: 300);
 
   @override
   void didUpdateWidget(AACGrid oldWidget) {
@@ -115,18 +118,46 @@ class _AACGridState extends State<AACGrid> {
     if (index >= 0 && index < widget.items.length) {
       final item = widget.items[index];
       
+      // If this is a new item being looked at
       if (_hoveredItemId != item.id) {
-        setState(() {
-          _hoveredItemId = item.id;
-          _hoverStartTime = DateTime.now();
-        });
-        widget.onItemHovered?.call(item);
+        // If this is the same candidate, check if dwell time has passed
+        if (_candidateItemId == item.id && _candidateStartTime != null) {
+          final dwellDuration = DateTime.now().difference(_candidateStartTime!);
+          
+          if (dwellDuration >= _minDwellTime) {
+            // Dwell time met, commit the hover
+            setState(() {
+              _hoveredItemId = item.id;
+              _hoverStartTime = DateTime.now();
+              _candidateItemId = null;
+              _candidateStartTime = null;
+            });
+            widget.onItemHovered?.call(item);
+          }
+          // Otherwise, keep waiting for dwell time
+        } else {
+          // New candidate item
+          setState(() {
+            _candidateItemId = item.id;
+            _candidateStartTime = DateTime.now();
+          });
+          
+          // Schedule a check after dwell time
+          Future.delayed(_minDwellTime, () {
+            if (mounted && _candidateItemId == item.id) {
+              _checkGazeOnItems();
+            }
+          });
+        }
       }
     } else {
-      if (_hoveredItemId != null) {
+      // Looking away from grid or in spacing
+      if (_hoveredItemId != null || _candidateItemId != null) {
         setState(() {
           _hoveredItemId = null;
           _hoverStartTime = null;
+          _candidateItemId = null;
+          _candidateStartTime = null;
         });
         widget.onItemHovered?.call(null);
       }
