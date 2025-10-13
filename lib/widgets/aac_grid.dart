@@ -170,12 +170,12 @@ class _AACGridState extends State<AACGrid> {
 
     return GridView.builder(
       key: _gridKey,
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(20.0),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: widget.columns,
-        crossAxisSpacing: 12.0,
-        mainAxisSpacing: 12.0,
-        childAspectRatio: 1.2,
+        crossAxisSpacing: 20.0,
+        mainAxisSpacing: 20.0,
+        childAspectRatio: 1.1,
       ),
       itemCount: widget.items.length,
       itemBuilder: (context, index) {
@@ -256,17 +256,17 @@ class AACGridItem extends StatelessWidget {
             if (item.icon != null)
               Text(
                 item.icon!,
-                style: const TextStyle(fontSize: 32),
+                style: const TextStyle(fontSize: 48),
               ),
-            if (item.icon != null) const SizedBox(height: 8),
+            if (item.icon != null) const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0),
               child: Text(
                 item.text,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
                   color: isHighlighted ? Colors.white : Colors.black87,
                 ),
                 maxLines: 2,

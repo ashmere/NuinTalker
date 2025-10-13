@@ -87,74 +87,72 @@ class _MainScreenState extends State<MainScreen> {
                         ),
                       ),
                     
-                    // Sentence builder with action buttons above it
+                    // Action buttons and sentence builder section
                     Container(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade50,
                         border: Border(
                           top: BorderSide(color: Colors.grey.shade300),
                         ),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Sentence Builder - takes most space
-                          Expanded(
-                            child: SentenceBuilder(
-                              selectedItems: appState.selectedItems,
-                              onClear: () => appState.clearSelection(),
-                              onSpeak: () => appState.speakSentence(),
-                              currentGazePoint: appState.currentGazePoint,
-                            ),
-                          ),
-                          
-                          const SizedBox(width: 8),
-                          
-                          // Action buttons
+                          // Action buttons row
                           Row(
-                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               // Speak button
                               ElevatedButton.icon(
                                 onPressed: appState.selectedItems.isEmpty ? null : () => appState.speakSentence(),
-                                icon: const Icon(Icons.volume_up, size: 20),
+                                icon: const Icon(Icons.volume_up, size: 24),
                                 label: const Text(
                                   'Speak',
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                                 ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.green.shade600,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  minimumSize: const Size(90, 44),
+                                  minimumSize: const Size(140, 56),
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 16),
                               
                               // Clear button
                               ElevatedButton.icon(
                                 onPressed: appState.selectedItems.isEmpty ? null : () => appState.clearSelection(),
-                                icon: const Icon(Icons.clear, size: 18),
+                                icon: const Icon(Icons.clear, size: 22),
                                 label: const Text(
                                   'Clear',
-                                  style: TextStyle(fontSize: 13),
+                                  style: TextStyle(fontSize: 15),
                                 ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.red.shade50,
                                   foregroundColor: Colors.red.shade700,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                    side: BorderSide(color: Colors.red.shade300),
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(color: Colors.red.shade300, width: 2),
                                   ),
-                                  minimumSize: const Size(80, 44),
+                                  minimumSize: const Size(120, 56),
                                 ),
                               ),
                             ],
+                          ),
+                          
+                          const SizedBox(height: 12),
+                          
+                          // Sentence Builder - full width
+                          SentenceBuilder(
+                            selectedItems: appState.selectedItems,
+                            onClear: () => appState.clearSelection(),
+                            onSpeak: () => appState.speakSentence(),
+                            currentGazePoint: appState.currentGazePoint,
                           ),
                         ],
                       ),

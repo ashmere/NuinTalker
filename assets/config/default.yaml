@@ -4,10 +4,10 @@ columns: 2
 show_camera_preview: false
 show_gaze_cursor: false
 items:
-  # MAIN SCREEN - Only the most essential core vocabulary
-  # Keep it simple: 6-8 items maximum for easy selection
+  # MAIN SCREEN - Maximum 10 items for easy selection
+  # Only the most essential core vocabulary
   
-  # The Power Core Words
+  # The Power Core Words (most important)
   - id: "more"
     text: "More"
     type: "word"
@@ -27,8 +27,18 @@ items:
     text: "Go"
     type: "word"
     icon: "▶️"
+    
+  - id: "want"
+    text: "Want"
+    type: "word"
+    icon: "👈"
+    
+  - id: "done"
+    text: "Done"
+    type: "word"
+    icon: "✅"
   
-  # Essential Categories
+  # Essential Categories (4 categories)
   - id: "people_category"
     text: "People"
     type: "category"
@@ -119,11 +129,12 @@ items:
         type: "word"
         icon: "😠"
   
-  - id: "food_category"
-    text: "Food"
+  - id: "things_category"
+    text: "Things"
     type: "category"
     icon: "🍎"
     children:
+      # Food items
       - id: "water"
         text: "Water"
         type: "word"
@@ -144,48 +155,8 @@ items:
         text: "Apple"
         type: "word"
         icon: "🍎"
-      - id: "banana"
-        text: "Banana"
-        type: "word"
-        icon: "🍌"
-      - id: "want"
-        text: "Want"
-        type: "word"
-        icon: "👈"
-      - id: "done"
-        text: "All done"
-        type: "phrase"
-        icon: "✅"
-  
-  - id: "activities_category"
-    text: "Activities"
-    type: "category"
-    icon: "🎮"
-    children:
-      - id: "play"
-        text: "Play"
-        type: "word"
-        icon: "🎮"
-      - id: "look"
-        text: "Look"
-        type: "word"
-        icon: "👀"
-      - id: "open"
-        text: "Open"
-        type: "word"
-        icon: "📂"
-      - id: "close"
-        text: "Close"
-        type: "word"
-        icon: "📁"
-      - id: "big"
-        text: "Big"
-        type: "word"
-        icon: "📏"
-      - id: "little"
-        text: "Little"
-        type: "word"
-        icon: "🔍"
+      
+      # Toys
       - id: "ball"
         text: "Ball"
         type: "word"
@@ -202,42 +173,8 @@ items:
         text: "Teddy"
         type: "word"
         icon: "🧸"
-  
-  - id: "places_category"
-    text: "Places"
-    type: "category"
-    icon: "🏠"
-    children:
-      - id: "home"
-        text: "Home"
-        type: "word"
-        icon: "🏠"
-      - id: "outside"
-        text: "Outside"
-        type: "word"
-        icon: "🌳"
-      - id: "park"
-        text: "Park"
-        type: "word"
-        icon: "🛝"
-      - id: "bed"
-        text: "Bed"
-        type: "word"
-        icon: "🛏️"
-      - id: "bath"
-        text: "Bath"
-        type: "word"
-        icon: "🛁"
-      - id: "car_go"
-        text: "Go in car"
-        type: "phrase"
-        icon: "🚗"
-  
-  - id: "animals_category"
-    text: "Animals"
-    type: "category"
-    icon: "🐶"
-    children:
+      
+      # Animals
       - id: "dog"
         text: "Dog"
         type: "word"
@@ -250,15 +187,3 @@ items:
         text: "Bird"
         type: "word"
         icon: "🐦"
-      - id: "fish"
-        text: "Fish"
-        type: "word"
-        icon: "🐠"
-      - id: "cow"
-        text: "Cow"
-        type: "word"
-        icon: "🐮"
-      - id: "horse"
-        text: "Horse"
-        type: "word"
-        icon: "🐴"
