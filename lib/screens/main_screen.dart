@@ -118,10 +118,35 @@ class _MainScreenState extends State<MainScreen> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  minimumSize: const Size(140, 56),
+                                  minimumSize: const Size(130, 56),
                                 ),
                               ),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: 12),
+                              
+                              // Selection method toggle button
+                              ElevatedButton.icon(
+                                onPressed: () => appState.toggleSelectionMethod(),
+                                icon: Icon(
+                                  appState.selectionMethod == SelectionMethod.blink 
+                                    ? Icons.visibility_off 
+                                    : Icons.mood,
+                                  size: 22,
+                                ),
+                                label: Text(
+                                  appState.selectionMethod == SelectionMethod.blink ? 'Blink' : 'Mouth',
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue.shade600,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  minimumSize: const Size(110, 56),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
                               
                               // Clear button
                               ElevatedButton.icon(
@@ -139,7 +164,7 @@ class _MainScreenState extends State<MainScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                     side: BorderSide(color: Colors.red.shade300, width: 2),
                                   ),
-                                  minimumSize: const Size(120, 56),
+                                  minimumSize: const Size(110, 56),
                                 ),
                               ),
                             ],

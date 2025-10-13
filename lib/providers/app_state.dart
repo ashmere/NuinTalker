@@ -40,6 +40,9 @@ class AppState extends ChangeNotifier {
   bool _blinkDetected = false;
   DateTime? _lastBlinkTime;
   
+  // Selection method
+  SelectionMethod _selectionMethod = SelectionMethod.blink;
+  
   // Gaze tracking for item selection
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
@@ -58,12 +61,14 @@ class AppState extends ChangeNotifier {
   CameraController? get cameraController => _cameraController;
   bool get faceDetected => _faceDetected;
   bool get blinkDetected => _blinkDetected;
+  SelectionMethod get selectionMethod => _selectionMethod;
 
   /// Initializes the app state
   Future<void> initialize() async {
     // Load configuration
     _currentConfig = await _configLoader.loadFromAsset('assets/config/default.yaml');
     _currentItems = _currentConfig!.items;
+    _selectionMethod = _currentConfig!.selectionMethod;
 
     // Initialize TTS
     await _ttsService.initialize();
@@ -274,20 +279,28 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Handles blink detection
+  /// Handles blink/mouth gesture detection
   void _onBlinkDetected(BlinkEvent event) {
-    final now = DateTime.now();
-    
-    // Check if enough time has passed since last blink (ignore natural blinks)
-    if (_lastBlinkTime != null && 
-        now.difference(_lastBlinkTime!) < _blinkCooldown) {
-      debugPrint('Blink ignored - too soon after last blink (${now.difference(_lastBlinkTime!).inMilliseconds}ms)');
+    // Only process if gesture type matches current selection method
+    if (_selectionMethod == SelectionMethod.blink && event.gestureType != GestureType.blink) {
+      return;
+    }
+    if (_selectionMethod == SelectionMethod.mouth && event.gestureType != GestureType.mouth) {
       return;
     }
     
-    debugPrint('Intentional blink detected at ${event.timestamp}');
+    final now = DateTime.now();
     
-    // Set blink indicator
+    // Check if enough time has passed since last gesture (ignore rapid gestures)
+    if (_lastBlinkTime != null && 
+        now.difference(_lastBlinkTime!) < _blinkCooldown) {
+      debugPrint('Gesture ignored - too soon after last gesture (${now.difference(_lastBlinkTime!).inMilliseconds}ms)');
+      return;
+    }
+    
+    debugPrint('Intentional ${event.gestureType.name} detected at ${event.timestamp}');
+    
+    // Set blink indicator (reusing for both gesture types)
     _blinkDetected = true;
     _lastBlinkTime = now;
     notifyListeners();
@@ -300,10 +313,10 @@ class AppState extends ChangeNotifier {
     
     // Select the currently hovered item
     if (_hoveredItem != null) {
-      debugPrint('Selecting item on blink: ${_hoveredItem!.text}');
+      debugPrint('Selecting item on ${event.gestureType.name}: ${_hoveredItem!.text}');
       selectItem(_hoveredItem!);
     } else {
-      debugPrint('No item hovered during blink');
+      debugPrint('No item hovered during ${event.gestureType.name}');
     }
   }
   
@@ -377,6 +390,18 @@ class AppState extends ChangeNotifier {
 
     final sentence = _selectedItems.map((item) => item.text).join(' ');
     await _ttsService.speak(sentence);
+  }
+  
+  /// Toggles selection method between blink and mouth
+  void toggleSelectionMethod() {
+    if (_selectionMethod == SelectionMethod.blink) {
+      _selectionMethod = SelectionMethod.mouth;
+      debugPrint('Selection method changed to: mouth opening');
+    } else {
+      _selectionMethod = SelectionMethod.blink;
+      debugPrint('Selection method changed to: blink');
+    }
+    notifyListeners();
   }
 
   @override

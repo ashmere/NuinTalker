@@ -9,6 +9,7 @@ class AACConfig {
   final List<AACItem> items;
   final bool showCameraPreview;
   final bool showGazeCursor;
+  final SelectionMethod selectionMethod;
 
   const AACConfig({
     required this.version,
@@ -18,6 +19,7 @@ class AACConfig {
     required this.items,
     this.showCameraPreview = false,
     this.showGazeCursor = true,
+    this.selectionMethod = SelectionMethod.blink,
   });
 
   /// Creates an AACConfig from a map (for YAML parsing)
@@ -40,6 +42,12 @@ class AACConfig {
       rows = int.tryParse(map['rows'].toString());
     }
 
+    final selectionMethodStr = map['selection_method']?.toString() ?? 'blink';
+    final selectionMethod = SelectionMethod.values.firstWhere(
+      (s) => s.name == selectionMethodStr,
+      orElse: () => SelectionMethod.blink,
+    );
+
     return AACConfig(
       version: map['version']?.toString() ?? '1.0',
       layout: layout,
@@ -48,6 +56,7 @@ class AACConfig {
       items: items,
       showCameraPreview: map['show_camera_preview'] == true,
       showGazeCursor: map['show_gaze_cursor'] != false, // Default to true
+      selectionMethod: selectionMethod,
     );
   }
 
@@ -61,6 +70,7 @@ class AACConfig {
       'items': items.map((item) => item.toMap()).toList(),
       'show_camera_preview': showCameraPreview,
       'show_gaze_cursor': showGazeCursor,
+      'selection_method': selectionMethod.name,
     };
   }
 
@@ -81,7 +91,8 @@ class AACConfig {
         other.rows == rows &&
         other.items.length == items.length &&
         other.showCameraPreview == showCameraPreview &&
-        other.showGazeCursor == showGazeCursor;
+        other.showGazeCursor == showGazeCursor &&
+        other.selectionMethod == selectionMethod;
   }
 
   @override
@@ -92,7 +103,8 @@ class AACConfig {
         rows.hashCode ^
         items.length.hashCode ^
         showCameraPreview.hashCode ^
-        showGazeCursor.hashCode;
+        showGazeCursor.hashCode ^
+        selectionMethod.hashCode;
   }
 
   @override
@@ -105,5 +117,11 @@ class AACConfig {
 enum LayoutType {
   grid,
   list,
+}
+
+/// Selection method for choosing AAC items
+enum SelectionMethod {
+  blink,  // User blinks to select
+  mouth,  // User opens mouth to select
 }
 

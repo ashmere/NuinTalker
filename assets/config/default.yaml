@@ -3,6 +3,7 @@ layout: "grid"
 columns: 2
 show_camera_preview: false
 show_gaze_cursor: true
+selection_method: "blink"  # "blink" or "mouth" - how user selects items
 items:
   # MAIN SCREEN - Maximum 10 items for easy selection
   # Only the most essential core vocabulary
