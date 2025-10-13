@@ -54,7 +54,7 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
 
-                    // Bottom section with camera and status
+                    // Bottom section with camera, status, and action buttons
                     if (appState.currentConfig?.showCameraPreview == true)
                       Container(
                         padding: const EdgeInsets.all(8.0),
@@ -82,6 +82,54 @@ class _MainScreenState extends State<MainScreen> {
                               faceDetected: appState.faceDetected,
                               blinkDetected: appState.blinkDetected,
                               gazePoint: appState.currentGazePoint,
+                            ),
+                            
+                            const Spacer(),
+                            
+                            // Action buttons
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Speak button
+                                ElevatedButton.icon(
+                                  onPressed: appState.selectedItems.isEmpty ? null : () => appState.speakSentence(),
+                                  icon: const Icon(Icons.volume_up, size: 20),
+                                  label: const Text(
+                                    'Speak',
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.green.shade600,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    minimumSize: const Size(90, 48),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                
+                                // Clear button
+                                ElevatedButton.icon(
+                                  onPressed: appState.selectedItems.isEmpty ? null : () => appState.clearSelection(),
+                                  icon: const Icon(Icons.clear, size: 18),
+                                  label: const Text(
+                                    'Clear',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red.shade50,
+                                    foregroundColor: Colors.red.shade700,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                      side: BorderSide(color: Colors.red.shade300),
+                                    ),
+                                    minimumSize: const Size(80, 48),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

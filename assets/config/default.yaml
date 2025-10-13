@@ -1,7 +1,7 @@
 version: "1.0"
 layout: "grid"
 columns: 3
-show_camera_preview: true
+show_camera_preview: false
 show_gaze_cursor: false
 items:
   # Basic responses
