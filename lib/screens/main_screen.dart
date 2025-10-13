@@ -43,19 +43,38 @@ class _MainScreenState extends State<MainScreen> {
 
             return Stack(
               children: [
-                // Main content
-                Column(
-                  children: [
-                    // AAC Grid - takes most of the space
-                    Expanded(
-                      child: AACGrid(
-                        items: _getLimitedItems(appState),
-                        columns: appState.gridColumns,
-                        currentGazePoint: appState.currentGazePoint,
-                        onItemSelected: (item) => appState.selectItem(item),
-                        onItemHovered: (item) => appState.updateHoveredItem(item),
-                      ),
-                    ),
+                // Main content - use LayoutBuilder to calculate available space
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Calculate fixed heights of UI elements
+                    const double actionButtonsHeight = 60.0; // Speak/Clear/Selector buttons
+                    const double sentenceBuilderHeight = 80.0; // Sentence box
+                    const double bottomBarHeight = 56.0; // App title/home/settings
+                    const double cameraPreviewHeight = 80.0; // Camera preview (if shown)
+                    const double padding = 24.0; // Total padding
+                    
+                    // Calculate total height used by fixed elements
+                    double fixedHeight = actionButtonsHeight + sentenceBuilderHeight + bottomBarHeight + padding;
+                    if (appState.showCameraPreview) {
+                      fixedHeight += cameraPreviewHeight;
+                    }
+                    
+                    // Available height for grid
+                    final double availableHeight = constraints.maxHeight - fixedHeight;
+                    
+                    return Column(
+                      children: [
+                        // AAC Grid - constrained to available height
+                        SizedBox(
+                          height: availableHeight,
+                          child: AACGrid(
+                            items: _getLimitedItems(appState),
+                            columns: appState.gridColumns,
+                            currentGazePoint: appState.currentGazePoint,
+                            onItemSelected: (item) => appState.selectItem(item),
+                            onItemHovered: (item) => appState.updateHoveredItem(item),
+                          ),
+                        ),
 
                     // Bottom section with camera and status (controlled by settings)
                     if (appState.showCameraPreview)
@@ -265,6 +284,8 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
                   ],
+                );
+                  },
                 ),
                 
                 // Debug overlay on top (controlled by settings)

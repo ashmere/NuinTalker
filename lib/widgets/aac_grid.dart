@@ -168,15 +168,36 @@ class _AACGridState extends State<AACGrid> {
   Widget build(BuildContext context) {
     final rows = (widget.items.length / widget.columns).ceil();
 
-    return GridView.builder(
-      key: _gridKey,
-      padding: const EdgeInsets.all(20.0),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: widget.columns,
-        crossAxisSpacing: 20.0,
-        mainAxisSpacing: 20.0,
-        childAspectRatio: 1.1,
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Calculate card dimensions based on available space
+        const double padding = 20.0;
+        const double spacing = 20.0;
+        
+        // Available space after padding
+        final availableWidth = constraints.maxWidth - (padding * 2);
+        final availableHeight = constraints.maxHeight - (padding * 2);
+        
+        // Calculate card dimensions
+        final cardWidth = (availableWidth - (spacing * (widget.columns - 1))) / widget.columns;
+        final cardHeight = (availableHeight - (spacing * (rows - 1))) / rows;
+        
+        // Use the smaller dimension to maintain reasonable aspect ratio
+        // But ensure cards fit within their allocated space
+        final effectiveCardHeight = cardHeight.clamp(80.0, 200.0);
+        final childAspectRatio = cardWidth / effectiveCardHeight;
+        
+        return GridView.builder(
+          key: _gridKey,
+          padding: const EdgeInsets.all(padding),
+          physics: const NeverScrollableScrollPhysics(), // Disable scrolling
+          shrinkWrap: true, // Use only the space needed
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: widget.columns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            childAspectRatio: childAspectRatio,
+          ),
       itemCount: widget.items.length,
       itemBuilder: (context, index) {
         final item = widget.items[index];
@@ -187,6 +208,8 @@ class _AACGridState extends State<AACGrid> {
           isHighlighted: isHovered,
           onTap: () => widget.onItemSelected(item),
         );
+      },
+    );
       },
     );
   }
