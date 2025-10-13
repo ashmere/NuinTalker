@@ -39,7 +39,7 @@ class AppState extends ChangeNotifier {
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
   static const Duration _hoverDuration = Duration(milliseconds: 500);
-  static const Duration _blinkCooldown = Duration(milliseconds: 1500); // 1.5 seconds between intentional blinks
+  static const Duration _blinkCooldown = Duration(milliseconds: 2500); // 2.5 seconds between intentional blinks (filter natural blinks)
   
   // Subscriptions
   StreamSubscription<BlinkEvent>? _blinkSubscription;
@@ -305,6 +305,16 @@ class AppState extends ChangeNotifier {
     if (_navigationStack.isNotEmpty) {
       debugPrint('Going back in navigation');
       _currentItems = _navigationStack.removeLast(); // Restore previous list
+      notifyListeners();
+    }
+  }
+  
+  /// Goes back to home (main screen)
+  void goHome() {
+    if (_navigationStack.isNotEmpty) {
+      debugPrint('Going home to main screen');
+      _currentItems = _currentConfig!.items; // Return to root items
+      _navigationStack.clear(); // Clear entire navigation stack
       notifyListeners();
     }
   }

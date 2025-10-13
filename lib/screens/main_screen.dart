@@ -158,10 +158,9 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
                     
-                    // Bottom bar with app name and back button
+                    // Bottom bar with app name and navigation
                     Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade100,
                         border: Border(
@@ -189,18 +188,23 @@ class _MainScreenState extends State<MainScreen> {
                           
                           const Spacer(),
                           
-                          // Back button (when in category)
+                          // Home/Back button (always visible when in category)
                           if (appState.canGoBack)
-                            TextButton.icon(
-                              onPressed: () => appState.goBack(),
-                              icon: const Icon(Icons.arrow_back, size: 16),
+                            ElevatedButton.icon(
+                              onPressed: () => appState.goHome(),
+                              icon: const Icon(Icons.home, size: 20),
                               label: const Text(
-                                'Back',
-                                style: TextStyle(fontSize: 12),
+                                'HOME',
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                               ),
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                minimumSize: const Size(60, 28),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue.shade600,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                minimumSize: const Size(120, 48),
                               ),
                             ),
                         ],
