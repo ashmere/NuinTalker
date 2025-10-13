@@ -39,13 +39,13 @@ items:
     icon: "✅"
   
   # People
-  - id: "mama"
-    text: "Mama"
+  - id: "mum"
+    text: "Mum"
     type: "word"
     icon: "👩"
     
-  - id: "dada"
-    text: "Dada"
+  - id: "dad"
+    text: "Dad"
     type: "word"
     icon: "👨"
   

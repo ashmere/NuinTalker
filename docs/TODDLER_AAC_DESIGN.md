@@ -25,17 +25,22 @@ These core words account for 80% of what we say and can be combined to express m
 ### 3. Visual Supports
 Every item includes:
 - **Large emoji icons** for visual recognition
-- **Simple text labels** 
+- **Simple text labels** using clear adult language
 - High contrast for visibility
 
-### 4. Functional Categories
-Four main categories organized by toddler interests:
+### 4. Respectful Language
+- Uses simple adult words (Mum, Dad) rather than baby talk (Mama, Dada)
+- Maintains dignity while keeping vocabulary functional
+- Appropriate for individuals with learning difficulties at any age
+
+### 5. Functional Categories
+Four main categories organized by high-interest topics:
 - **Food** - Basic nutrition needs and favorites
 - **Toys** - Play and engagement
 - **Places** - Locations and activities
 - **Animals** - High-interest vocabulary
 
-### 5. Immediate Needs Coverage
+### 6. Immediate Needs Coverage
 
 #### Physical Needs
 - Eat, Drink, Potty, Sleep
@@ -46,7 +51,7 @@ Four main categories organized by toddler interests:
 - Hi, Bye, Please, Thank you
 
 #### People
-- Mama, Dada
+- Mum, Dad
 
 #### Actions
 - Play, Look, Open, Close
