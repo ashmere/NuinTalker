@@ -44,7 +44,7 @@ class AppState extends ChangeNotifier {
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
   static const Duration _hoverDuration = Duration(milliseconds: 500);
-  static const Duration _blinkCooldown = Duration(milliseconds: 2500); // 2.5 seconds between intentional blinks (filter natural blinks)
+  static const Duration _blinkCooldown = Duration(milliseconds: 1800); // 1.8 seconds between intentional blinks (balanced filtering)
   
   // Subscriptions
   StreamSubscription<BlinkEvent>? _blinkSubscription;
@@ -311,6 +311,13 @@ class AppState extends ChangeNotifier {
 
   /// Selects an AAC item
   Future<void> selectItem(AACItem item) async {
+    // If it's a back button, go home
+    if (item.type == AACItemType.back) {
+      debugPrint('Back button selected');
+      goHome();
+      return;
+    }
+    
     // If it's a category, navigate into it
     if (item.type == AACItemType.category) {
       debugPrint('Navigating into category: ${item.text}');

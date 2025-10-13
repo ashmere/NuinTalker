@@ -213,6 +213,8 @@ class AACGridItem extends StatelessWidget {
         return Colors.green.shade100;
       case AACItemType.category:
         return Colors.orange.shade100;
+      case AACItemType.back:
+        return Colors.purple.shade100;
     }
   }
 
@@ -224,6 +226,8 @@ class AACGridItem extends StatelessWidget {
         return Colors.green.shade700;
       case AACItemType.category:
         return Colors.orange.shade700;
+      case AACItemType.back:
+        return Colors.purple.shade700;
     }
   }
 

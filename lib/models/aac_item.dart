@@ -96,5 +96,6 @@ enum AACItemType {
   word,
   phrase,
   category,
+  back, // Navigation back to main screen
 }
 
