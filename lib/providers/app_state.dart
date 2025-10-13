@@ -50,7 +50,7 @@ class AppState extends ChangeNotifier {
   static const Duration _blinkCooldown = Duration(milliseconds: 1800); // 1.8 seconds between intentional blinks (balanced filtering)
   
   // Subscriptions
-  StreamSubscription<BlinkEvent>? _blinkSubscription;
+  StreamSubscription<SelectorEvent>? _selectorSubscription;
 
   // Getters
   AACConfig? get currentConfig => _currentConfig;
@@ -74,7 +74,7 @@ class AppState extends ChangeNotifier {
     await _ttsService.initialize();
 
     // Subscribe to selector events (blink/mouth gestures)
-    _blinkSubscription = _selectorDetector.selectorStream.listen(_onSelectorDetected);
+    _selectorSubscription = _selectorDetector.selectorStream.listen(_onSelectorDetected);
 
     notifyListeners();
   }
@@ -406,7 +406,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
-    _blinkSubscription?.cancel();
+    _selectorSubscription?.cancel();
     _cameraController?.dispose();
     _eyeTracker.dispose();
     _selectorDetector.dispose();
