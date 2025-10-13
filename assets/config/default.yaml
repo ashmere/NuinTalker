@@ -1,6 +1,7 @@
 version: "1.0"
 layout: "grid"
 columns: 3
+show_camera_preview: true
 items:
   # Basic responses
   - id: "yes"

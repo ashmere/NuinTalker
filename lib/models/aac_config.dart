@@ -7,6 +7,7 @@ class AACConfig {
   final int columns;
   final int? rows;
   final List<AACItem> items;
+  final bool showCameraPreview;
 
   const AACConfig({
     required this.version,
@@ -14,6 +15,7 @@ class AACConfig {
     required this.columns,
     this.rows,
     required this.items,
+    this.showCameraPreview = false,
   });
 
   /// Creates an AACConfig from a map (for YAML parsing)
@@ -42,6 +44,7 @@ class AACConfig {
       columns: int.tryParse(map['columns']?.toString() ?? '3') ?? 3,
       rows: rows,
       items: items,
+      showCameraPreview: map['show_camera_preview'] == true,
     );
   }
 
@@ -53,6 +56,7 @@ class AACConfig {
       'columns': columns,
       if (rows != null) 'rows': rows,
       'items': items.map((item) => item.toMap()).toList(),
+      'show_camera_preview': showCameraPreview,
     };
   }
 
@@ -71,7 +75,8 @@ class AACConfig {
         other.layout == layout &&
         other.columns == columns &&
         other.rows == rows &&
-        other.items.length == items.length;
+        other.items.length == items.length &&
+        other.showCameraPreview == showCameraPreview;
   }
 
   @override
@@ -80,7 +85,8 @@ class AACConfig {
         layout.hashCode ^
         columns.hashCode ^
         rows.hashCode ^
-        items.length.hashCode;
+        items.length.hashCode ^
+        showCameraPreview.hashCode;
   }
 
   @override

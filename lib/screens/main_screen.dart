@@ -4,6 +4,7 @@ import '../providers/app_state.dart';
 import '../widgets/aac_grid.dart';
 import '../widgets/sentence_builder.dart';
 import '../widgets/debug_overlay.dart';
+import '../widgets/camera_preview_widget.dart';
 
 /// Main screen of the AAC app
 class MainScreen extends StatefulWidget {
@@ -51,7 +52,7 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
 
-                    // Compact bottom bar with title and sentence builder
+                    // Compact bottom bar with camera preview, sentence builder, and title
                     Container(
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -66,12 +67,31 @@ class _MainScreenState extends State<MainScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Sentence Builder - compact version at bottom
-                          SentenceBuilder(
-                            selectedItems: appState.selectedItems,
-                            onClear: () => appState.clearSelection(),
-                            onSpeak: () => appState.speakSentence(),
-                            currentGazePoint: appState.currentGazePoint,
+                          // Camera preview and sentence builder row
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                // Camera preview (if enabled)
+                                if (appState.currentConfig?.showCameraPreview == true) ...[
+                                  CameraPreviewWidget(
+                                    cameraController: appState.cameraController,
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                
+                                // Sentence Builder - takes remaining space
+                                Expanded(
+                                  child: SentenceBuilder(
+                                    selectedItems: appState.selectedItems,
+                                    onClear: () => appState.clearSelection(),
+                                    onSpeak: () => appState.speakSentence(),
+                                    currentGazePoint: appState.currentGazePoint,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           
                           // Minimal footer with app title and controls
