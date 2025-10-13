@@ -1,63 +1,162 @@
 version: "1.0"
 layout: "grid"
-columns: 3
+columns: 2
 show_camera_preview: false
 show_gaze_cursor: false
 items:
-  # Basic responses
-  - id: "yes"
-    text: "Yes"
+  # CORE VOCABULARY - Most important words for toddlers
+  # These words can be used across many situations
+  
+  # Request and Regulation
+  - id: "more"
+    text: "More"
     type: "word"
+    icon: "➕"
     
-  - id: "no"
-    text: "No"
-    type: "word"
-    
-  - id: "maybe"
-    text: "Maybe"
-    type: "word"
-    
-  # Actions
   - id: "help"
     text: "Help"
     type: "word"
+    icon: "🤝"
+    
+  - id: "want"
+    text: "Want"
+    type: "word"
+    icon: "👈"
+    
+  - id: "go"
+    text: "Go"
+    type: "word"
+    icon: "▶️"
     
   - id: "stop"
     text: "Stop"
     type: "word"
+    icon: "✋"
     
-  - id: "wait"
-    text: "Wait"
+  - id: "done"
+    text: "All done"
+    type: "phrase"
+    icon: "✅"
+  
+  # People
+  - id: "mama"
+    text: "Mama"
     type: "word"
+    icon: "👩"
     
-  # Polite phrases
+  - id: "dada"
+    text: "Dada"
+    type: "word"
+    icon: "👨"
+  
+  # Basic Needs
+  - id: "eat"
+    text: "Eat"
+    type: "word"
+    icon: "🍽️"
+    
+  - id: "drink"
+    text: "Drink"
+    type: "word"
+    icon: "🥤"
+    
+  - id: "potty"
+    text: "Potty"
+    type: "word"
+    icon: "🚽"
+    
+  - id: "sleep"
+    text: "Sleep"
+    type: "word"
+    icon: "😴"
+  
+  # Feelings (Simple)
+  - id: "happy"
+    text: "Happy"
+    type: "word"
+    icon: "😊"
+    
+  - id: "sad"
+    text: "Sad"
+    type: "word"
+    icon: "😢"
+    
+  - id: "hurt"
+    text: "Hurt"
+    type: "word"
+    icon: "🤕"
+    
+  - id: "scared"
+    text: "Scared"
+    type: "word"
+    icon: "😨"
+  
+  # Social Words
+  - id: "hi"
+    text: "Hi"
+    type: "word"
+    icon: "👋"
+    
+  - id: "bye"
+    text: "Bye"
+    type: "word"
+    icon: "👋"
+    
   - id: "please"
     text: "Please"
     type: "word"
+    icon: "🙏"
     
   - id: "thank_you"
     text: "Thank you"
     type: "phrase"
+    icon: "💕"
+  
+  # Descriptors
+  - id: "big"
+    text: "Big"
+    type: "word"
+    icon: "📏"
     
-  - id: "excuse_me"
-    text: "Excuse me"
-    type: "phrase"
+  - id: "little"
+    text: "Little"
+    type: "word"
+    icon: "🔍"
     
-  # Common needs
-  - id: "i_want"
-    text: "I want"
-    type: "phrase"
+  - id: "hot"
+    text: "Hot"
+    type: "word"
+    icon: "🔥"
     
-  - id: "i_need"
-    text: "I need"
-    type: "phrase"
+  - id: "cold"
+    text: "Cold"
+    type: "word"
+    icon: "❄️"
+  
+  # Actions
+  - id: "play"
+    text: "Play"
+    type: "word"
+    icon: "🎮"
     
-  - id: "can_you"
-    text: "Can you"
-    type: "phrase"
+  - id: "look"
+    text: "Look"
+    type: "word"
+    icon: "👀"
     
-  # Categories
-  - id: "food"
+  - id: "open"
+    text: "Open"
+    type: "word"
+    icon: "📂"
+    
+  - id: "close"
+    text: "Close"
+    type: "word"
+    icon: "📁"
+  
+  # CATEGORIES - Favorite things organized by topic
+  
+  - id: "food_category"
     text: "Food"
     type: "category"
     icon: "🍎"
@@ -65,68 +164,69 @@ items:
       - id: "water"
         text: "Water"
         type: "word"
-      - id: "food_generic"
-        text: "Food"
-        type: "word"
-      - id: "hungry"
-        text: "I'm hungry"
-        type: "phrase"
-      - id: "thirsty"
-        text: "I'm thirsty"
-        type: "phrase"
-      - id: "more"
-        text: "More please"
-        type: "phrase"
-      - id: "finished"
-        text: "I'm finished"
-        type: "phrase"
+        icon: "💧"
         
-  - id: "feelings"
-    text: "Feelings"
+      - id: "milk"
+        text: "Milk"
+        type: "word"
+        icon: "🥛"
+        
+      - id: "juice"
+        text: "Juice"
+        type: "word"
+        icon: "🧃"
+        
+      - id: "cookie"
+        text: "Cookie"
+        type: "word"
+        icon: "🍪"
+        
+      - id: "apple"
+        text: "Apple"
+        type: "word"
+        icon: "🍎"
+        
+      - id: "banana"
+        text: "Banana"
+        type: "word"
+        icon: "🍌"
+  
+  - id: "toys_category"
+    text: "Toys"
     type: "category"
-    icon: "😊"
+    icon: "🧸"
     children:
-      - id: "happy"
-        text: "I feel happy"
-        type: "phrase"
-      - id: "sad"
-        text: "I feel sad"
-        type: "phrase"
-      - id: "tired"
-        text: "I'm tired"
-        type: "phrase"
-      - id: "hurt"
-        text: "I'm hurt"
-        type: "phrase"
-      - id: "angry"
-        text: "I'm angry"
-        type: "phrase"
-      - id: "scared"
-        text: "I'm scared"
-        type: "phrase"
+      - id: "ball"
+        text: "Ball"
+        type: "word"
+        icon: "⚽"
         
-  - id: "people"
-    text: "People"
-    type: "category"
-    icon: "👥"
-    children:
-      - id: "mom"
-        text: "Mom"
+      - id: "book"
+        text: "Book"
         type: "word"
-      - id: "dad"
-        text: "Dad"
-        type: "word"
-      - id: "friend"
-        text: "Friend"
-        type: "word"
-      - id: "doctor"
-        text: "Doctor"
-        type: "word"
-      - id: "teacher"
-        text: "Teacher"
-        type: "word"
+        icon: "📚"
         
-  - id: "places"
+      - id: "car"
+        text: "Car"
+        type: "word"
+        icon: "🚗"
+        
+      - id: "doll"
+        text: "Doll"
+        type: "word"
+        icon: "🪆"
+        
+      - id: "blocks"
+        text: "Blocks"
+        type: "word"
+        icon: "🧱"
+        
+      - id: "teddy"
+        text: "Teddy"
+        type: "word"
+        icon: "🧸"
+  
+  - id: "places_category"
     text: "Places"
     type: "category"
     icon: "🏠"
@@ -134,40 +234,65 @@ items:
       - id: "home"
         text: "Home"
         type: "word"
-      - id: "school"
-        text: "School"
-        type: "word"
-      - id: "hospital"
-        text: "Hospital"
-        type: "word"
-      - id: "bathroom"
-        text: "Bathroom"
-        type: "word"
+        icon: "🏠"
+        
       - id: "outside"
         text: "Outside"
         type: "word"
+        icon: "🌳"
         
-  - id: "actions"
-    text: "Actions"
+      - id: "park"
+        text: "Park"
+        type: "word"
+        icon: "🛝"
+        
+      - id: "bed"
+        text: "Bed"
+        type: "word"
+        icon: "🛏️"
+        
+      - id: "bath"
+        text: "Bath"
+        type: "word"
+        icon: "🛁"
+        
+      - id: "car_go"
+        text: "Go in car"
+        type: "phrase"
+        icon: "🚗"
+  
+  - id: "animals_category"
+    text: "Animals"
     type: "category"
-    icon: "⚡"
+    icon: "🐶"
     children:
-      - id: "go"
-        text: "Go"
+      - id: "dog"
+        text: "Dog"
         type: "word"
-      - id: "come"
-        text: "Come"
+        icon: "🐶"
+        
+      - id: "cat"
+        text: "Cat"
         type: "word"
-      - id: "sit"
-        text: "Sit"
+        icon: "🐱"
+        
+      - id: "bird"
+        text: "Bird"
         type: "word"
-      - id: "stand"
-        text: "Stand"
+        icon: "🐦"
+        
+      - id: "fish"
+        text: "Fish"
         type: "word"
-      - id: "sleep"
-        text: "Sleep"
+        icon: "🐠"
+        
+      - id: "cow"
+        text: "Cow"
         type: "word"
-      - id: "play"
-        text: "Play"
+        icon: "🐮"
+        
+      - id: "horse"
+        text: "Horse"
         type: "word"
+        icon: "🐴"
 
