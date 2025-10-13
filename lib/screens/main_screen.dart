@@ -57,8 +57,8 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
 
-                    // Bottom section with camera and status
-                    if (appState.currentConfig?.showCameraPreview == true)
+                    // Bottom section with camera and status (controlled by settings)
+                    if (appState.showCameraPreview)
                       Container(
                         padding: const EdgeInsets.all(8.0),
                         decoration: BoxDecoration(
@@ -267,13 +267,13 @@ class _MainScreenState extends State<MainScreen> {
                   ],
                 ),
                 
-                // Debug overlay on top (gaze cursor only)
+                // Debug overlay on top (controlled by settings)
                 DebugOverlay(
                   gazePoint: appState.currentGazePoint,
                   faceDetected: appState.faceDetected,
                   blinkDetected: appState.blinkDetected,
                   screenSize: MediaQuery.of(context).size,
-                  showGazeCursor: appState.currentConfig?.showGazeCursor ?? true,
+                  showGazeCursor: appState.showGazeCursor,
                 ),
               ],
             );
@@ -299,8 +299,11 @@ class _MainScreenState extends State<MainScreen> {
         builder: (context) => SettingsScreen(
           currentColumns: appState.gridColumns,
           currentRows: appState.gridRows,
-          onSave: (columns, rows) {
-            appState.updateGridSettings(columns, rows);
+          showCameraPreview: appState.showCameraPreview,
+          showGazeCursor: appState.showGazeCursor,
+          eyeTrackingSensitivity: appState.eyeTrackingSensitivity,
+          onSave: (columns, rows, showCameraPreview, showGazeCursor, sensitivity) {
+            appState.updateGridSettings(columns, rows, showCameraPreview, showGazeCursor, sensitivity);
           },
         ),
       ),

@@ -15,6 +15,10 @@ class EyeTrackerService {
 
   /// Stream of gaze points
   Stream<GazePoint?> get gazeStream => _gazeController.stream;
+  
+  // Calibration parameters - tune these for better accuracy
+  static const double _horizontalOffset = 0.0; // Shift cursor left (-) or right (+)
+  static const double _verticalOffset = 0.0; // Shift cursor up (-) or down (+) (as fraction of screen)
 
   /// Creates an eye tracker service with ML Kit Face Detection
   EyeTrackerService() {
@@ -54,7 +58,8 @@ class EyeTrackerService {
   }
 
   /// Calculates gaze point from a detected face
-  GazePoint? calculateGazePoint(Face face, int screenWidth, int screenHeight) {
+  /// [sensitivity] controls how much head movement affects cursor (0.5 to 5.0, default 2.0)
+  GazePoint? calculateGazePoint(Face face, int screenWidth, int screenHeight, {double sensitivity = 2.0}) {
     // Get eye landmarks
     final leftEye = face.landmarks[FaceLandmarkType.leftEye];
     final rightEye = face.landmarks[FaceLandmarkType.rightEye];
@@ -63,43 +68,56 @@ class EyeTrackerService {
       return null;
     }
 
-    // Calculate center point between eyes
+    // Calculate center point between eyes (in camera pixel coordinates)
     final eyeCenterX = (leftEye.position.x + rightEye.position.x) / 2;
     final eyeCenterY = (leftEye.position.y + rightEye.position.y) / 2;
-
-    // Get head pose (Euler angles)
-    final headY = face.headEulerAngleY ?? 0; // Yaw (left-right)
-    final headX = face.headEulerAngleX ?? 0; // Pitch (up-down)
-
-    // Apply head pose offset to gaze calculation
-    // The head pose gives us the direction the head is facing
-    // Front camera is mirrored, so we need to invert X
-    // Positive Y angle means looking left (in camera view), so invert
-    // Positive X angle means looking down, so invert
     
-    final gazeOffsetX = -headY * 50; // Inverted and much higher sensitivity for horizontal (left/right)
-    final gazeOffsetY = -headX * 50; // Inverted and much higher sensitivity for vertical (up/down)
+    // Get camera dimensions from face bounding box (more reliable than hardcoding)
+    final boundingBox = face.boundingBox;
+    final cameraWidth = boundingBox.right + boundingBox.left + boundingBox.width;
+    final cameraHeight = boundingBox.bottom + boundingBox.top + boundingBox.height;
 
-    // Calculate gaze point
-    final gazeX = eyeCenterX + gazeOffsetX;
-    final gazeY = eyeCenterY + gazeOffsetY;
+    // Normalize eye center to 0-1 range (percentage of camera frame)
+    final normalizedEyeX = eyeCenterX / cameraWidth;
+    final normalizedEyeY = eyeCenterY / cameraHeight;
 
-    // Normalize to screen coordinates
-    // Map camera coordinates to screen coordinates
-    final normalizedX = (gazeX / screenWidth).clamp(0.0, 1.0) * screenWidth;
-    final normalizedY = (gazeY / screenHeight).clamp(0.0, 1.0) * screenHeight;
+    // Get head pose (Euler angles in degrees)
+    final headYaw = face.headEulerAngleY ?? 0; // Yaw (left-right): -90 to +90
+    final headPitch = face.headEulerAngleX ?? 0; // Pitch (up-down): -90 to +90
+
+    // Convert head angles to gaze offset (in normalized 0-1 space)
+    // Front camera is mirrored, so we need to invert:
+    // - Positive yaw (head turns right) → cursor should move right → need positive offset
+    // - Positive pitch (head tilts down) → cursor should move down → need positive offset
+    // But the coordinate system is inverted, so we negate both
+    // Normalize angles to roughly -1 to +1 range (divide by 90)
+    final headOffsetX = -(headYaw / 90.0) * sensitivity;
+    final headOffsetY = -(headPitch / 90.0) * sensitivity;
+
+    // Apply head pose offset to normalized eye position
+    final gazeNormalizedX = normalizedEyeX + headOffsetX + _horizontalOffset;
+    final gazeNormalizedY = normalizedEyeY + headOffsetY + _verticalOffset;
+
+    // Map to screen coordinates and clamp to screen bounds
+    final gazeX = (gazeNormalizedX * screenWidth).clamp(0.0, screenWidth.toDouble());
+    final gazeY = (gazeNormalizedY * screenHeight).clamp(0.0, screenHeight.toDouble());
+
+    // Debug logging (occasional)
+    if (DateTime.now().millisecond < 100) {
+      print('👁️ Gaze: eye(${eyeCenterX.toInt()},${eyeCenterY.toInt()}) '
+            'head(${headYaw.toStringAsFixed(1)}°,${headPitch.toStringAsFixed(1)}°) '
+            '→ screen(${gazeX.toInt()},${gazeY.toInt()})');
+    }
 
     // Calculate confidence based on eye open probability
     final leftEyeOpen = face.leftEyeOpenProbability ?? 0.5;
     final rightEyeOpen = face.rightEyeOpenProbability ?? 0.5;
     final avgEyeOpen = (leftEyeOpen + rightEyeOpen) / 2;
-
-    // Confidence is higher when both eyes are clearly open
     final confidence = avgEyeOpen.clamp(0.0, 1.0);
 
     return GazePoint(
-      x: normalizedX,
-      y: normalizedY,
+      x: gazeX,
+      y: gazeY,
       timestamp: DateTime.now(),
       confidence: confidence,
     );

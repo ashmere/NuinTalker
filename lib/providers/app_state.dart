@@ -48,6 +48,11 @@ class AppState extends ChangeNotifier {
   int _gridColumns = 3; // Default 3 columns
   int _gridRows = 4; // Default 4 rows
   
+  // Display options
+  bool _showCameraPreview = false; // Default off
+  bool _showGazeCursor = true; // Default on for debugging
+  double _eyeTrackingSensitivity = 2.0; // Default sensitivity (0.5 to 5.0)
+  
   // Gaze tracking for item selection
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
@@ -69,6 +74,9 @@ class AppState extends ChangeNotifier {
   SelectionMethod get selectionMethod => _selectionMethod;
   int get gridColumns => _gridColumns;
   int get gridRows => _gridRows;
+  bool get showCameraPreview => _showCameraPreview;
+  bool get showGazeCursor => _showGazeCursor;
+  double get eyeTrackingSensitivity => _eyeTrackingSensitivity;
 
   /// Initializes the app state
   Future<void> initialize() async {
@@ -168,6 +176,7 @@ class AppState extends ChangeNotifier {
           face,
           screenWidth,
           screenHeight,
+          sensitivity: _eyeTrackingSensitivity,
         );
         
         // Apply smoothing to reduce jitter
@@ -418,17 +427,25 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   
-  /// Updates grid layout settings
-  void updateGridSettings(int columns, int rows) {
+  /// Updates grid layout and display settings
+  void updateGridSettings(int columns, int rows, bool showCameraPreview, bool showGazeCursor, double sensitivity) {
     // Validate inputs
     if (columns < 2 || columns > 6 || rows < 2 || rows > 8) {
       debugPrint('Invalid grid settings: columns=$columns, rows=$rows');
       return;
     }
     
+    if (sensitivity < 0.5 || sensitivity > 5.0) {
+      debugPrint('Invalid sensitivity: $sensitivity (must be 0.5-5.0)');
+      return;
+    }
+    
     _gridColumns = columns;
     _gridRows = rows;
-    debugPrint('Grid settings updated: ${columns}x$rows = ${columns * rows} cards');
+    _showCameraPreview = showCameraPreview;
+    _showGazeCursor = showGazeCursor;
+    _eyeTrackingSensitivity = sensitivity;
+    debugPrint('Settings updated: ${columns}x$rows cards, preview=$showCameraPreview, cursor=$showGazeCursor, sensitivity=$sensitivity');
     notifyListeners();
   }
 
