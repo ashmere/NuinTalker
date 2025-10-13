@@ -12,6 +12,7 @@ class SelectorDetectorService {
   DateTime? _lastBlinkTime;
   bool _isBlinking = false;
   bool _isMouthOpen = false;
+  DateTime? _mouthOpenStartTime;
   final StreamController<SelectorEvent> _selectorController =
       StreamController<SelectorEvent>.broadcast();
 
@@ -85,16 +86,33 @@ class SelectorDetectorService {
     final mouthOpenRatio = mouthHeight / faceHeight;
     
     // Detect mouth opening (ratio increases above threshold)
-    const double openThreshold = 0.06;
+    // Increased threshold to 0.10 to prevent breathing from triggering
+    // Typical values: closed ~0.02-0.04, breathing ~0.05-0.07, deliberate open ~0.10-0.15
+    const double openThreshold = 0.10;
+    const Duration minOpenDuration = Duration(milliseconds: 300); // Must be open for 300ms
     
-    if (mouthOpenRatio > openThreshold && !_isMouthOpen) {
-      _isMouthOpen = true;
-      print('🔴 Mouth OPENED (ratio: ${mouthOpenRatio.toStringAsFixed(3)})');
+    final now = DateTime.now();
+    
+    if (mouthOpenRatio > openThreshold) {
+      if (!_isMouthOpen) {
+        _isMouthOpen = true;
+        _mouthOpenStartTime = now;
+        print('🔴 Mouth OPENED (ratio: ${mouthOpenRatio.toStringAsFixed(3)})');
+      }
     }
     else if (mouthOpenRatio < openThreshold && _isMouthOpen) {
+      // Check if mouth was open long enough to be intentional
+      if (_mouthOpenStartTime != null) {
+        final openDuration = now.difference(_mouthOpenStartTime!);
+        if (openDuration >= minOpenDuration) {
+          print('🟢 Mouth CLOSED - triggering selection! (open for ${openDuration.inMilliseconds}ms)');
+          _onGestureDetected(GestureType.mouth);
+        } else {
+          print('⚪ Mouth closed too quickly (${openDuration.inMilliseconds}ms) - ignoring');
+        }
+      }
       _isMouthOpen = false;
-      print('🟢 Mouth CLOSED - triggering selection!');
-      _onGestureDetected(GestureType.mouth);
+      _mouthOpenStartTime = null;
     }
   }
   
@@ -103,16 +121,32 @@ class SelectorDetectorService {
     final smilingProb = face.smilingProbability;
     if (smilingProb == null) return;
     
-    const double openThreshold = 0.4;
+    // Higher threshold and duration requirement for smiling detection too
+    const double openThreshold = 0.5;
+    const Duration minOpenDuration = Duration(milliseconds: 300);
     
-    if (smilingProb > openThreshold && !_isMouthOpen) {
-      _isMouthOpen = true;
-      print('🔴 Mouth OPENED via smiling (${smilingProb.toStringAsFixed(2)})');
+    final now = DateTime.now();
+    
+    if (smilingProb > openThreshold) {
+      if (!_isMouthOpen) {
+        _isMouthOpen = true;
+        _mouthOpenStartTime = now;
+        print('🔴 Mouth OPENED via smiling (${smilingProb.toStringAsFixed(2)})');
+      }
     }
     else if (smilingProb <= openThreshold && _isMouthOpen) {
+      // Check if mouth was open long enough to be intentional
+      if (_mouthOpenStartTime != null) {
+        final openDuration = now.difference(_mouthOpenStartTime!);
+        if (openDuration >= minOpenDuration) {
+          print('🟢 Mouth CLOSED - triggering selection! (open for ${openDuration.inMilliseconds}ms)');
+          _onGestureDetected(GestureType.mouth);
+        } else {
+          print('⚪ Mouth closed too quickly (${openDuration.inMilliseconds}ms) - ignoring');
+        }
+      }
       _isMouthOpen = false;
-      print('🟢 Mouth CLOSED - triggering selection!');
-      _onGestureDetected(GestureType.mouth);
+      _mouthOpenStartTime = null;
     }
   }
 
@@ -137,6 +171,7 @@ class SelectorDetectorService {
     _isBlinking = false;
     _isMouthOpen = false;
     _lastBlinkTime = null;
+    _mouthOpenStartTime = null;
   }
 
   /// Disposes of resources
