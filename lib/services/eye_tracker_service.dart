@@ -73,18 +73,19 @@ class EyeTrackerService {
 
     // Apply head pose offset to gaze calculation
     // The head pose gives us the direction the head is facing
-    // Positive Y angle means looking right, negative means left
-    // Positive X angle means looking down, negative means up
+    // Front camera is mirrored, so we need to invert X
+    // Positive Y angle means looking left (in camera view), so invert
+    // Positive X angle means looking down, so invert
     
-    final gazeOffsetX = headY * 15; // Scale factor for horizontal movement
-    final gazeOffsetY = headX * 10; // Scale factor for vertical movement
+    final gazeOffsetX = -headY * 20; // Inverted and increased sensitivity for horizontal
+    final gazeOffsetY = -headX * 15; // Inverted and increased sensitivity for vertical
 
     // Calculate gaze point
     final gazeX = eyeCenterX + gazeOffsetX;
     final gazeY = eyeCenterY + gazeOffsetY;
 
     // Normalize to screen coordinates
-    // Assuming camera resolution matches or can be mapped to screen
+    // Map camera coordinates to screen coordinates
     final normalizedX = (gazeX / screenWidth).clamp(0.0, 1.0) * screenWidth;
     final normalizedY = (gazeY / screenHeight).clamp(0.0, 1.0) * screenHeight;
 

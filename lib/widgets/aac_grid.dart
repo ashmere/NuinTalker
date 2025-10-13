@@ -8,6 +8,7 @@ class AACGrid extends StatefulWidget {
   final int columns;
   final GazePoint? currentGazePoint;
   final Function(AACItem) onItemSelected;
+  final Function(AACItem?)? onItemHovered;
   final Duration dwellTime;
 
   const AACGrid({
@@ -16,6 +17,7 @@ class AACGrid extends StatefulWidget {
     required this.columns,
     this.currentGazePoint,
     required this.onItemSelected,
+    this.onItemHovered,
     this.dwellTime = const Duration(milliseconds: 500),
   });
 
@@ -26,6 +28,7 @@ class AACGrid extends StatefulWidget {
 class _AACGridState extends State<AACGrid> {
   String? _hoveredItemId;
   DateTime? _hoverStartTime;
+  final GlobalKey _gridKey = GlobalKey();
 
   @override
   void didUpdateWidget(AACGrid oldWidget) {
@@ -40,21 +43,94 @@ class _AACGridState extends State<AACGrid> {
   /// Checks which item (if any) the user is gazing at
   void _checkGazeOnItems() {
     if (widget.currentGazePoint == null) {
-      setState(() {
-        _hoveredItemId = null;
-        _hoverStartTime = null;
-      });
+      if (_hoveredItemId != null) {
+        setState(() {
+          _hoveredItemId = null;
+          _hoverStartTime = null;
+        });
+        widget.onItemHovered?.call(null);
+      }
       return;
     }
 
     final gazePoint = widget.currentGazePoint!;
+    final context = _gridKey.currentContext;
+    if (context == null) return;
     
-    // Find which item is being gazed at
-    // This would need the actual positions of rendered items
-    // For now, we'll use a simplified approach based on grid layout
+    final RenderBox? box = context.findRenderObject() as RenderBox?;
+    if (box == null) return;
     
-    // In a real implementation, you'd calculate item bounds from RenderBox
-    // and check if gaze point is within those bounds
+    // Get grid size and position
+    final gridSize = box.size;
+    final gridOffset = box.localToGlobal(Offset.zero);
+    
+    // Calculate relative position within grid
+    final relativeX = gazePoint.x - gridOffset.dx;
+    final relativeY = gazePoint.y - gridOffset.dy;
+    
+    // Check if gaze is within grid bounds
+    if (relativeX < 0 || relativeX > gridSize.width ||
+        relativeY < 0 || relativeY > gridSize.height) {
+      if (_hoveredItemId != null) {
+        setState(() {
+          _hoveredItemId = null;
+          _hoverStartTime = null;
+        });
+        widget.onItemHovered?.call(null);
+      }
+      return;
+    }
+    
+    // Calculate which grid cell is being looked at
+    // Account for padding and spacing
+    const padding = 16.0;
+    const spacing = 12.0;
+    
+    final availableWidth = gridSize.width - (2 * padding) - ((widget.columns - 1) * spacing);
+    final cellWidth = availableWidth / widget.columns;
+    
+    final rows = (widget.items.length / widget.columns).ceil();
+    final availableHeight = gridSize.height - (2 * padding) - ((rows - 1) * spacing);
+    final cellHeight = availableHeight / rows;
+    
+    final adjustedX = relativeX - padding;
+    final adjustedY = relativeY - padding;
+    
+    if (adjustedX < 0 || adjustedY < 0) {
+      if (_hoveredItemId != null) {
+        setState(() {
+          _hoveredItemId = null;
+          _hoverStartTime = null;
+        });
+        widget.onItemHovered?.call(null);
+      }
+      return;
+    }
+    
+    final col = (adjustedX / (cellWidth + spacing)).floor();
+    final row = (adjustedY / (cellHeight + spacing)).floor();
+    
+    final index = row * widget.columns + col;
+    
+    if (index >= 0 && index < widget.items.length) {
+      final item = widget.items[index];
+      
+      if (_hoveredItemId != item.id) {
+        setState(() {
+          _hoveredItemId = item.id;
+          _hoverStartTime = DateTime.now();
+        });
+        widget.onItemHovered?.call(item);
+      }
+    } else {
+      if (_hoveredItemId != null) {
+        setState(() {
+          _hoveredItemId = null;
+          _hoverStartTime = null;
+        });
+        widget.onItemHovered?.call(null);
+      }
+    }
   }
 
   @override
@@ -62,6 +138,7 @@ class _AACGridState extends State<AACGrid> {
     final rows = (widget.items.length / widget.columns).ceil();
 
     return GridView.builder(
+      key: _gridKey,
       padding: const EdgeInsets.all(16.0),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: widget.columns,

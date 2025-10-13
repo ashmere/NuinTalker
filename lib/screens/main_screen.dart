@@ -49,6 +49,7 @@ class _MainScreenState extends State<MainScreen> {
                         columns: appState.currentConfig!.columns,
                         currentGazePoint: appState.currentGazePoint,
                         onItemSelected: (item) => appState.selectItem(item),
+                        onItemHovered: (item) => appState.updateHoveredItem(item),
                       ),
                     ),
 

@@ -35,6 +35,11 @@ class AppState extends ChangeNotifier {
   bool _blinkDetected = false;
   DateTime? _lastBlinkTime;
   
+  // Gaze tracking for item selection
+  AACItem? _hoveredItem;
+  DateTime? _hoverStartTime;
+  static const Duration _hoverDuration = Duration(milliseconds: 500);
+  
   // Subscriptions
   StreamSubscription<BlinkEvent>? _blinkSubscription;
 
@@ -244,8 +249,25 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     });
     
-    // TODO: Determine which item is currently being gazed at
-    // and select it based on the current gaze point and item positions
+    // Select the currently hovered item
+    if (_hoveredItem != null) {
+      debugPrint('Selecting item on blink: ${_hoveredItem!.text}');
+      selectItem(_hoveredItem!);
+    } else {
+      debugPrint('No item hovered during blink');
+    }
+  }
+  
+  /// Determines which item (if any) is being looked at
+  void updateHoveredItem(AACItem? item) {
+    if (item != _hoveredItem) {
+      _hoveredItem = item;
+      _hoverStartTime = item != null ? DateTime.now() : null;
+      
+      if (item != null) {
+        debugPrint('Now hovering: ${item.text}');
+      }
+    }
   }
 
   /// Selects an AAC item
