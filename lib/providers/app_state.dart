@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/aac_config.dart';
 import '../models/aac_item.dart';
 import '../models/gaze_point.dart';
@@ -25,6 +26,10 @@ class AppState extends ChangeNotifier {
   final List<AACItem> _selectedItems = [];
   GazePoint? _currentGazePoint;
   final List<List<AACItem>> _navigationStack = []; // Stack of item lists for navigation
+  
+  // Gaze smoothing for better tracking
+  final List<GazePoint> _gazeHistory = [];
+  static const int _maxGazeHistory = 5; // Average last 5 points for smoothing
   
   // Camera
   CameraController? _cameraController;
@@ -87,6 +92,10 @@ class AppState extends ChangeNotifier {
 
       await _cameraController!.initialize();
       
+      // Keep screen awake while app is active
+      await WakelockPlus.enable();
+      debugPrint('Screen wakelock enabled');
+      
       debugPrint('Camera initialized: ${_cameraController!.value.previewSize}');
       debugPrint('Camera sensor orientation: ${frontCamera.sensorOrientation}°');
       debugPrint('Camera lens direction: ${frontCamera.lensDirection}');
@@ -136,11 +145,31 @@ class AppState extends ChangeNotifier {
         // Calculate gaze point
         final screenWidth = 1920; // Should be actual screen width
         final screenHeight = 1080; // Should be actual screen height
-        _currentGazePoint = _eyeTracker.calculateGazePoint(
+        final rawGazePoint = _eyeTracker.calculateGazePoint(
           face,
           screenWidth,
           screenHeight,
         );
+        
+        // Apply smoothing to reduce jitter
+        if (rawGazePoint != null) {
+          _gazeHistory.add(rawGazePoint);
+          if (_gazeHistory.length > _maxGazeHistory) {
+            _gazeHistory.removeAt(0);
+          }
+          
+          // Average the recent gaze points for smoother tracking
+          final avgX = _gazeHistory.map((p) => p.x).reduce((a, b) => a + b) / _gazeHistory.length;
+          final avgY = _gazeHistory.map((p) => p.y).reduce((a, b) => a + b) / _gazeHistory.length;
+          final avgConfidence = _gazeHistory.map((p) => p.confidence).reduce((a, b) => a + b) / _gazeHistory.length;
+          
+          _currentGazePoint = GazePoint(
+            x: avgX,
+            y: avgY,
+            timestamp: DateTime.now(),
+            confidence: avgConfidence,
+          );
+        }
         
         notifyListeners();
       } else {
@@ -340,6 +369,7 @@ class AppState extends ChangeNotifier {
     _eyeTracker.dispose();
     _blinkDetector.dispose();
     _ttsService.dispose();
+    WakelockPlus.disable(); // Allow screen to sleep again
     super.dispose();
   }
 }
