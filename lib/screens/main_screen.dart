@@ -100,75 +100,91 @@ class _MainScreenState extends State<MainScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Action buttons row
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Speak button
-                              ElevatedButton.icon(
-                                onPressed: appState.selectedItems.isEmpty ? null : () => appState.speakSentence(),
-                                icon: const Icon(Icons.volume_up, size: 24),
-                                label: const Text(
-                                  'Speak',
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.green.shade600,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  minimumSize: const Size(130, 56),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
+                          // Action buttons row - equal width buttons
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final maxWidth = constraints.maxWidth.clamp(0.0, 700.0);
+                              final buttonWidth = (maxWidth - 24) / 3; // 3 buttons, 12px gap each
                               
-                              // Selection method toggle button
-                              ElevatedButton.icon(
-                                onPressed: () => appState.toggleSelectionMethod(),
-                                icon: Icon(
-                                  appState.selectionMethod == SelectionMethod.blink 
-                                    ? Icons.visibility_off 
-                                    : Icons.mood,
-                                  size: 22,
-                                ),
-                                label: Text(
-                                  appState.selectionMethod == SelectionMethod.blink ? 'Blink' : 'Mouth',
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue.shade600,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                              return Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Speak button
+                                  SizedBox(
+                                    width: buttonWidth,
+                                    child: ElevatedButton.icon(
+                                      onPressed: appState.selectedItems.isEmpty ? null : () => appState.speakSentence(),
+                                      icon: const Icon(Icons.volume_up, size: 22),
+                                      label: const Text(
+                                        'Speak',
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.green.shade600,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        minimumSize: const Size(0, 56),
+                                      ),
+                                    ),
                                   ),
-                                  minimumSize: const Size(110, 56),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              
-                              // Clear button
-                              ElevatedButton.icon(
-                                onPressed: appState.selectedItems.isEmpty ? null : () => appState.clearSelection(),
-                                icon: const Icon(Icons.clear, size: 22),
-                                label: const Text(
-                                  'Clear',
-                                  style: TextStyle(fontSize: 15),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red.shade50,
-                                  foregroundColor: Colors.red.shade700,
-                                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                    side: BorderSide(color: Colors.red.shade300, width: 2),
+                                  const SizedBox(width: 12),
+                                  
+                                  // Clear button
+                                  SizedBox(
+                                    width: buttonWidth,
+                                    child: ElevatedButton.icon(
+                                      onPressed: appState.selectedItems.isEmpty ? null : () => appState.clearSelection(),
+                                      icon: const Icon(Icons.clear, size: 20),
+                                      label: const Text(
+                                        'Clear',
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red.shade50,
+                                        foregroundColor: Colors.red.shade700,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                          side: BorderSide(color: Colors.red.shade300, width: 2),
+                                        ),
+                                        minimumSize: const Size(0, 56),
+                                      ),
+                                    ),
                                   ),
-                                  minimumSize: const Size(110, 56),
-                                ),
-                              ),
-                            ],
+                                  const SizedBox(width: 12),
+                                  
+                                  // Selection method toggle button
+                                  SizedBox(
+                                    width: buttonWidth,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () => appState.toggleSelectionMethod(),
+                                      icon: Icon(
+                                        appState.selectionMethod == SelectionMethod.blink 
+                                          ? Icons.visibility_off 
+                                          : Icons.mood,
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        appState.selectionMethod == SelectionMethod.blink ? 'Blink' : 'Mouth',
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.blue.shade600,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        minimumSize: const Size(0, 56),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                           
                           const SizedBox(height: 12),

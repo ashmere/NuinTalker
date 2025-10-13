@@ -29,7 +29,7 @@ class AppState extends ChangeNotifier {
   
   // Gaze smoothing for better tracking
   final List<GazePoint> _gazeHistory = [];
-  static const int _maxGazeHistory = 10; // Average last 10 points for smoother cursor movement
+  static const int _maxGazeHistory = 6; // Average last 6 points - balance between smooth and responsive
   
   // Camera
   CameraController? _cameraController;

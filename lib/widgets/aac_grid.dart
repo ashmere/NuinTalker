@@ -31,7 +31,7 @@ class _AACGridState extends State<AACGrid> {
   String? _candidateItemId;
   DateTime? _candidateStartTime;
   final GlobalKey _gridKey = GlobalKey();
-  static const Duration _minDwellTime = Duration(milliseconds: 400); // Balanced hover detection for debugging
+  static const Duration _minDwellTime = Duration(milliseconds: 250); // Faster hover detection to follow cursor better
 
   @override
   void didUpdateWidget(AACGrid oldWidget) {
