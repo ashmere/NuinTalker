@@ -7,6 +7,7 @@ import '../widgets/sentence_builder.dart';
 import '../widgets/debug_overlay.dart';
 import '../widgets/camera_preview_widget.dart';
 import '../widgets/status_indicator.dart';
+import 'settings_screen.dart';
 
 /// Main screen of the AAC app
 class MainScreen extends StatefulWidget {
@@ -47,8 +48,8 @@ class _MainScreenState extends State<MainScreen> {
                     // AAC Grid - takes most of the space
                     Expanded(
                       child: AACGrid(
-                        items: appState.currentItems,
-                        columns: appState.currentConfig!.columns,
+                        items: _getLimitedItems(appState),
+                        columns: appState.gridColumns,
                         currentGazePoint: appState.currentGazePoint,
                         onItemSelected: (item) => appState.selectItem(item),
                         onItemHovered: (item) => appState.updateHoveredItem(item),
@@ -256,6 +257,18 @@ class _MainScreenState extends State<MainScreen> {
                   ],
                 ),
                 
+                // Settings button - top right corner
+                Positioned(
+                  top: 16,
+                  right: 16,
+                  child: FloatingActionButton(
+                    onPressed: () => _openSettings(context, appState),
+                    backgroundColor: Colors.blue.shade700,
+                    foregroundColor: Colors.white,
+                    child: const Icon(Icons.settings, size: 32),
+                  ),
+                ),
+                
                 // Debug overlay on top (gaze cursor only)
                 DebugOverlay(
                   gazePoint: appState.currentGazePoint,
@@ -266,6 +279,30 @@ class _MainScreenState extends State<MainScreen> {
                 ),
               ],
             );
+          },
+        ),
+      ),
+    );
+  }
+  
+  /// Limits items to fit the configured grid size
+  List<dynamic> _getLimitedItems(AppState appState) {
+    final maxItems = appState.gridColumns * appState.gridRows;
+    if (appState.currentItems.length <= maxItems) {
+      return appState.currentItems;
+    }
+    return appState.currentItems.sublist(0, maxItems);
+  }
+  
+  /// Opens the settings screen
+  void _openSettings(BuildContext context, AppState appState) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => SettingsScreen(
+          currentColumns: appState.gridColumns,
+          currentRows: appState.gridRows,
+          onSave: (columns, rows) {
+            appState.updateGridSettings(columns, rows);
           },
         ),
       ),

@@ -43,6 +43,10 @@ class AppState extends ChangeNotifier {
   // Selection method
   SelectionMethod _selectionMethod = SelectionMethod.blink;
   
+  // Grid layout configuration
+  int _gridColumns = 3; // Default 3 columns
+  int _gridRows = 4; // Default 4 rows
+  
   // Gaze tracking for item selection
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
@@ -62,6 +66,8 @@ class AppState extends ChangeNotifier {
   bool get faceDetected => _faceDetected;
   bool get blinkDetected => _blinkDetected;
   SelectionMethod get selectionMethod => _selectionMethod;
+  int get gridColumns => _gridColumns;
+  int get gridRows => _gridRows;
 
   /// Initializes the app state
   Future<void> initialize() async {
@@ -401,6 +407,20 @@ class AppState extends ChangeNotifier {
       _selectionMethod = SelectionMethod.blink;
       debugPrint('Selection method changed to: blink');
     }
+    notifyListeners();
+  }
+  
+  /// Updates grid layout settings
+  void updateGridSettings(int columns, int rows) {
+    // Validate inputs
+    if (columns < 2 || columns > 6 || rows < 2 || rows > 8) {
+      debugPrint('Invalid grid settings: columns=$columns, rows=$rows');
+      return;
+    }
+    
+    _gridColumns = columns;
+    _gridRows = rows;
+    debugPrint('Grid settings updated: ${columns}x$rows = ${columns * rows} cards');
     notifyListeners();
   }
 
