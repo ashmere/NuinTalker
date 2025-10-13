@@ -25,7 +25,7 @@ lib/
 ├── services/                    # Business logic layer
 │   ├── config_loader.dart      # YAML configuration parser
 │   ├── eye_tracker_service.dart # ML Kit face detection & gaze calculation
-│   ├── blink_detector_service.dart # Blink pattern detection
+│   ├── selector_detector_service.dart # Selection gesture detection (blink/mouth)
 │   └── tts_service.dart        # Text-to-speech management
 ├── providers/                   # State management (Provider/Riverpod)
 │   └── app_state.dart          # App-wide state coordination

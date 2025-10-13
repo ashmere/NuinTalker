@@ -9,7 +9,7 @@ import '../models/aac_item.dart';
 import '../models/gaze_point.dart';
 import '../services/config_loader.dart';
 import '../services/eye_tracker_service.dart';
-import '../services/blink_detector_service.dart';
+import '../services/selector_detector_service.dart';
 import '../services/tts_service.dart';
 
 /// Main app state provider
@@ -17,7 +17,7 @@ class AppState extends ChangeNotifier {
   // Services
   final ConfigLoader _configLoader = ConfigLoader();
   final EyeTrackerService _eyeTracker = EyeTrackerService();
-  final BlinkDetectorService _blinkDetector = BlinkDetectorService();
+  final SelectorDetectorService _selectorDetector = SelectorDetectorService();
   final TTSService _ttsService = TTSService();
 
   // State
@@ -73,8 +73,8 @@ class AppState extends ChangeNotifier {
     // Initialize TTS
     await _ttsService.initialize();
 
-    // Subscribe to blink events
-    _blinkSubscription = _blinkDetector.blinkStream.listen(_onBlinkDetected);
+    // Subscribe to selector events (blink/mouth gestures)
+    _blinkSubscription = _selectorDetector.selectorStream.listen(_onSelectorDetected);
 
     notifyListeners();
   }
@@ -144,8 +144,8 @@ class AppState extends ChangeNotifier {
         _faceDetected = true;
         final face = faces.first; // Use first face
         
-        // Process for blink detection
-        _blinkDetector.processEyeData(face);
+        // Process for selection gesture detection (blink/mouth)
+        _selectorDetector.processEyeData(face);
         
         // Calculate gaze point
         final screenWidth = 1920; // Should be actual screen width
@@ -279,8 +279,8 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Handles blink/mouth gesture detection
-  void _onBlinkDetected(BlinkEvent event) {
+  /// Handles selection gesture detection (blink/mouth)
+  void _onSelectorDetected(SelectorEvent event) {
     // Only process if gesture type matches current selection method
     if (_selectionMethod == SelectionMethod.blink && event.gestureType != GestureType.blink) {
       return;
@@ -409,7 +409,7 @@ class AppState extends ChangeNotifier {
     _blinkSubscription?.cancel();
     _cameraController?.dispose();
     _eyeTracker.dispose();
-    _blinkDetector.dispose();
+    _selectorDetector.dispose();
     _ttsService.dispose();
     WakelockPlus.disable(); // Allow screen to sleep again
     super.dispose();
