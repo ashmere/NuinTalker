@@ -1,0 +1,97 @@
+import 'aac_item.dart';
+
+/// Represents the AAC configuration loaded from YAML
+class AACConfig {
+  final String version;
+  final LayoutType layout;
+  final int columns;
+  final int? rows;
+  final List<AACItem> items;
+
+  const AACConfig({
+    required this.version,
+    required this.layout,
+    required this.columns,
+    this.rows,
+    required this.items,
+  });
+
+  /// Creates an AACConfig from a map (for YAML parsing)
+  factory AACConfig.fromMap(Map<dynamic, dynamic> map) {
+    final layoutStr = map['layout']?.toString() ?? 'grid';
+    final layout = LayoutType.values.firstWhere(
+      (l) => l.name == layoutStr,
+      orElse: () => LayoutType.grid,
+    );
+
+    final itemsData = map['items'] as List<dynamic>?;
+    final items = itemsData
+            ?.map((item) => AACItem.fromMap(item as Map<dynamic, dynamic>))
+            .toList() ??
+        [];
+
+    // Parse rows only if it exists in the map
+    int? rows;
+    if (map.containsKey('rows') && map['rows'] != null) {
+      rows = int.tryParse(map['rows'].toString());
+    }
+
+    return AACConfig(
+      version: map['version']?.toString() ?? '1.0',
+      layout: layout,
+      columns: int.tryParse(map['columns']?.toString() ?? '3') ?? 3,
+      rows: rows,
+      items: items,
+    );
+  }
+
+  /// Converts this config to a map (for serialization)
+  Map<String, dynamic> toMap() {
+    return {
+      'version': version,
+      'layout': layout.name,
+      'columns': columns,
+      if (rows != null) 'rows': rows,
+      'items': items.map((item) => item.toMap()).toList(),
+    };
+  }
+
+  /// Calculates the number of rows needed based on items and columns
+  int get effectiveRows {
+    if (rows != null && rows! > 0) return rows!;
+    return (items.length / columns).ceil();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+
+    return other is AACConfig &&
+        other.version == version &&
+        other.layout == layout &&
+        other.columns == columns &&
+        other.rows == rows &&
+        other.items.length == items.length;
+  }
+
+  @override
+  int get hashCode {
+    return version.hashCode ^
+        layout.hashCode ^
+        columns.hashCode ^
+        rows.hashCode ^
+        items.length.hashCode;
+  }
+
+  @override
+  String toString() {
+    return 'AACConfig(version: $version, layout: $layout, columns: $columns, items: ${items.length})';
+  }
+}
+
+/// Layout type for the AAC grid
+enum LayoutType {
+  grid,
+  list,
+}
+

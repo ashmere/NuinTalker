@@ -1,0 +1,215 @@
+import 'dart:async';
+import 'dart:ui';
+import 'package:flutter/foundation.dart';
+import 'package:camera/camera.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import '../models/aac_config.dart';
+import '../models/aac_item.dart';
+import '../models/gaze_point.dart';
+import '../services/config_loader.dart';
+import '../services/eye_tracker_service.dart';
+import '../services/blink_detector_service.dart';
+import '../services/tts_service.dart';
+
+/// Main app state provider
+class AppState extends ChangeNotifier {
+  // Services
+  final ConfigLoader _configLoader = ConfigLoader();
+  final EyeTrackerService _eyeTracker = EyeTrackerService();
+  final BlinkDetectorService _blinkDetector = BlinkDetectorService();
+  final TTSService _ttsService = TTSService();
+
+  // State
+  AACConfig? _currentConfig;
+  List<AACItem> _currentItems = [];
+  final List<AACItem> _selectedItems = [];
+  GazePoint? _currentGazePoint;
+  List<AACItem> _navigationStack = [];
+  
+  // Camera
+  CameraController? _cameraController;
+  bool _isProcessing = false;
+  
+  // Subscriptions
+  StreamSubscription<BlinkEvent>? _blinkSubscription;
+
+  // Getters
+  AACConfig? get currentConfig => _currentConfig;
+  List<AACItem> get currentItems => _currentItems;
+  List<AACItem> get selectedItems => List.unmodifiable(_selectedItems);
+  GazePoint? get currentGazePoint => _currentGazePoint;
+  bool get canGoBack => _navigationStack.isNotEmpty;
+  CameraController? get cameraController => _cameraController;
+
+  /// Initializes the app state
+  Future<void> initialize() async {
+    // Load configuration
+    _currentConfig = await _configLoader.loadFromAsset('assets/config/default.yaml');
+    _currentItems = _currentConfig!.items;
+
+    // Initialize TTS
+    await _ttsService.initialize();
+
+    // Subscribe to blink events
+    _blinkSubscription = _blinkDetector.blinkStream.listen(_onBlinkDetected);
+
+    notifyListeners();
+  }
+
+  /// Initializes the camera
+  Future<void> initializeCamera() async {
+    try {
+      final cameras = await availableCameras();
+      final frontCamera = cameras.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.front,
+        orElse: () => cameras.first,
+      );
+
+      _cameraController = CameraController(
+        frontCamera,
+        ResolutionPreset.medium,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.nv21, // For Android
+      );
+
+      await _cameraController!.initialize();
+      
+      // Start image stream for face detection
+      await _cameraController!.startImageStream(_processCameraImage);
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error initializing camera: $e');
+    }
+  }
+
+  /// Processes camera images for face detection
+  Future<void> _processCameraImage(CameraImage image) async {
+    if (_isProcessing) return;
+    _isProcessing = true;
+
+    try {
+      final inputImage = _convertCameraImage(image);
+      if (inputImage == null) {
+        _isProcessing = false;
+        return;
+      }
+
+      final faces = await _eyeTracker.detectFaces(inputImage);
+      
+      if (faces.isNotEmpty) {
+        final face = faces.first; // Use first face
+        
+        // Process for blink detection
+        _blinkDetector.processEyeData(face);
+        
+        // Calculate gaze point
+        final screenWidth = 1920; // Should be actual screen width
+        final screenHeight = 1080; // Should be actual screen height
+        _currentGazePoint = _eyeTracker.calculateGazePoint(
+          face,
+          screenWidth,
+          screenHeight,
+        );
+        
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Error processing camera image: $e');
+    } finally {
+      _isProcessing = false;
+    }
+  }
+
+  /// Converts CameraImage to InputImage for ML Kit
+  InputImage? _convertCameraImage(CameraImage image) {
+    try {
+      final WriteBuffer allBytes = WriteBuffer();
+      for (final Plane plane in image.planes) {
+        allBytes.putUint8List(plane.bytes);
+      }
+      final bytes = allBytes.done().buffer.asUint8List();
+
+      final imageRotation = InputImageRotation.rotation0deg;
+
+      final inputImageData = InputImageMetadata(
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+        rotation: imageRotation,
+        format: InputImageFormat.nv21,
+        bytesPerRow: image.planes[0].bytesPerRow,
+      );
+
+      return InputImage.fromBytes(
+        bytes: bytes,
+        metadata: inputImageData,
+      );
+    } catch (e) {
+      debugPrint('Error converting camera image: $e');
+      return null;
+    }
+  }
+
+  /// Handles blink detection
+  void _onBlinkDetected(BlinkEvent event) {
+    // TODO: Determine which item is currently being gazed at
+    // and select it
+    
+    debugPrint('Blink detected at ${event.timestamp}');
+    
+    // For now, we'll need to implement proper hit testing
+    // based on the current gaze point and item positions
+  }
+
+  /// Selects an AAC item
+  Future<void> selectItem(AACItem item) async {
+    // If it's a category, navigate into it
+    if (item.type == AACItemType.category) {
+      _navigationStack.add(_currentItems as AACItem);
+      _currentItems = item.children;
+      notifyListeners();
+      return;
+    }
+
+    // Add to selected items
+    _selectedItems.add(item);
+    
+    // Speak immediately
+    await _ttsService.speakImmediate(item.text);
+    
+    notifyListeners();
+  }
+
+  /// Goes back in navigation
+  void goBack() {
+    if (_navigationStack.isNotEmpty) {
+      final previous = _navigationStack.removeLast();
+      // Restore previous items (would need proper implementation)
+      notifyListeners();
+    }
+  }
+
+  /// Clears selected items
+  void clearSelection() {
+    _selectedItems.clear();
+    notifyListeners();
+  }
+
+  /// Speaks the full sentence
+  Future<void> speakSentence() async {
+    if (_selectedItems.isEmpty) return;
+
+    final sentence = _selectedItems.map((item) => item.text).join(' ');
+    await _ttsService.speak(sentence);
+  }
+
+  @override
+  void dispose() {
+    _blinkSubscription?.cancel();
+    _cameraController?.dispose();
+    _eyeTracker.dispose();
+    _blinkDetector.dispose();
+    _ttsService.dispose();
+    super.dispose();
+  }
+}
+
