@@ -2,7 +2,7 @@ version: "1.0"
 layout: "grid"
 columns: 2
 show_camera_preview: false
-show_gaze_cursor: false
+show_gaze_cursor: true
 items:
   # MAIN SCREEN - Maximum 10 items for easy selection
   # Only the most essential core vocabulary

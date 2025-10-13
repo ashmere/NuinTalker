@@ -77,8 +77,8 @@ class EyeTrackerService {
     // Positive Y angle means looking left (in camera view), so invert
     // Positive X angle means looking down, so invert
     
-    final gazeOffsetX = -headY * 20; // Inverted and increased sensitivity for horizontal
-    final gazeOffsetY = -headX * 30; // Inverted and doubled sensitivity for vertical (up/down tracking)
+    final gazeOffsetX = -headY * 35; // Inverted and increased sensitivity for horizontal (left/right)
+    final gazeOffsetY = -headX * 35; // Inverted and matched sensitivity for vertical (up/down)
 
     // Calculate gaze point
     final gazeX = eyeCenterX + gazeOffsetX;
