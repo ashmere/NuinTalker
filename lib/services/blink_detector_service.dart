@@ -5,7 +5,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 class BlinkDetectorService {
   // Configuration
   static const double _blinkThreshold = 0.15; // Eye open probability threshold for blink
-  static const double _mouthOpenThreshold = 0.6; // Threshold for mouth opening detection (via smiling)
+  static const double _mouthOpenThreshold = 0.4; // Lower threshold for mouth opening detection (via smiling)
   static const Duration _debounceDuration = Duration(milliseconds: 500);
 
   // State
@@ -56,8 +56,10 @@ class BlinkDetectorService {
       return;
     }
     
-    // Debug logging (remove after testing)
-    // print('Smiling probability: ${smilingProb.toStringAsFixed(2)}, isMouthOpen: $_isMouthOpen');
+    // Debug logging - enabled to help diagnose mouth detection
+    if (smilingProb > 0.3) { // Only log when there's some facial expression
+      print('Smiling probability: ${smilingProb.toStringAsFixed(2)}, isMouthOpen: $_isMouthOpen, threshold: $_mouthOpenThreshold');
+    }
     
     // Smiling probability > threshold suggests mouth opening
     // (not perfect but ML Kit doesn't expose mouth open directly)

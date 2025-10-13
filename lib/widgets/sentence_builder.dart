@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/aac_item.dart';
 import '../models/gaze_point.dart';
+import '../models/aac_config.dart';
 
 /// Widget that displays selected words/phrases and allows speaking them as a sentence
 class SentenceBuilder extends StatelessWidget {
@@ -8,6 +9,7 @@ class SentenceBuilder extends StatelessWidget {
   final VoidCallback onClear;
   final VoidCallback onSpeak;
   final GazePoint? currentGazePoint;
+  final SelectionMethod selectionMethod;
 
   const SentenceBuilder({
     super.key,
@@ -15,6 +17,7 @@ class SentenceBuilder extends StatelessWidget {
     required this.onClear,
     required this.onSpeak,
     this.currentGazePoint,
+    this.selectionMethod = SelectionMethod.blink,
   });
 
   @override
@@ -31,7 +34,9 @@ class SentenceBuilder extends StatelessWidget {
       child: selectedItems.isEmpty
           ? Center(
               child: Text(
-                'Blink to select words',
+                selectionMethod == SelectionMethod.blink 
+                  ? 'Blink to select words'
+                  : 'Open mouth to select words',
                 style: TextStyle(
                   fontSize: 13,
                   color: Colors.grey.shade600,

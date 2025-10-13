@@ -195,6 +195,7 @@ class _MainScreenState extends State<MainScreen> {
                             onClear: () => appState.clearSelection(),
                             onSpeak: () => appState.speakSentence(),
                             currentGazePoint: appState.currentGazePoint,
+                            selectionMethod: appState.selectionMethod,
                           ),
                         ],
                       ),
