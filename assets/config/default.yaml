@@ -4,6 +4,7 @@ columns: 2
 show_camera_preview: false
 show_gaze_cursor: true
 selection_method: "blink"  # "blink" or "mouth" - how user selects items
+movement_method: "eye"  # "eye" or "head" - how user moves cursor
 items:
   # MAIN SCREEN - Maximum 10 items for easy selection
   # Only the most essential core vocabulary

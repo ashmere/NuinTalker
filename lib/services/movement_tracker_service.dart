@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../models/gaze_point.dart';
+import '../models/aac_config.dart'; // For MovementMethod enum
 
-/// Service for eye tracking using ML Kit Face Detection
-class EyeTrackerService {
+/// Service for movement tracking (eye or head tracking) using ML Kit Face Detection
+class MovementTrackerService {
   late final FaceDetector _faceDetector;
   bool _isDisposed = false;
 
@@ -20,8 +21,8 @@ class EyeTrackerService {
   static const double _horizontalOffset = 0.0; // Shift cursor left (-) or right (+)
   static const double _verticalOffset = 0.0; // Shift cursor up (-) or down (+) (as fraction of screen)
 
-  /// Creates an eye tracker service with ML Kit Face Detection
-  EyeTrackerService() {
+  /// Creates a movement tracker service with ML Kit Face Detection
+  MovementTrackerService() {
     // Configure face detector for performance and eye tracking
     final options = FaceDetectorOptions(
       enableClassification: true, // For eye open probability
@@ -58,34 +59,48 @@ class EyeTrackerService {
   }
 
   /// Calculates gaze point from a detected face
-  /// [sensitivity] controls how much head movement affects cursor (0.5 to 5.0, default 2.0)
-  GazePoint? calculateGazePoint(Face face, int screenWidth, int screenHeight, {double sensitivity = 2.0}) {
-    // Get eye landmarks
-    final leftEye = face.landmarks[FaceLandmarkType.leftEye];
-    final rightEye = face.landmarks[FaceLandmarkType.rightEye];
-
-    if (leftEye == null || rightEye == null) {
-      return null;
-    }
-
-    // Calculate center point between eyes (in camera pixel coordinates)
-    final eyeCenterX = (leftEye.position.x + rightEye.position.x) / 2;
-    final eyeCenterY = (leftEye.position.y + rightEye.position.y) / 2;
-    
-    // Get camera dimensions from face bounding box (more reliable than hardcoding)
-    final boundingBox = face.boundingBox;
-    final cameraWidth = boundingBox.right + boundingBox.left + boundingBox.width;
-    final cameraHeight = boundingBox.bottom + boundingBox.top + boundingBox.height;
-
-    // Normalize eye center to 0-1 range (percentage of camera frame)
-    final normalizedEyeX = eyeCenterX / cameraWidth;
-    final normalizedEyeY = eyeCenterY / cameraHeight;
-
+  /// [movementMethod] determines tracking mode: eye or head
+  /// [sensitivity] controls how much movement affects cursor (0.5 to 5.0, default 2.0)
+  GazePoint? calculateGazePoint(
+    Face face, 
+    int screenWidth, 
+    int screenHeight, 
+    {MovementMethod movementMethod = MovementMethod.eye, double sensitivity = 2.0}
+  ) {
     // Get head pose (Euler angles in degrees)
     final headYaw = face.headEulerAngleY ?? 0; // Yaw (left-right): -90 to +90
     final headPitch = face.headEulerAngleX ?? 0; // Pitch (up-down): -90 to +90
 
-    // Convert head angles to gaze offset (in normalized 0-1 space)
+    double baseX, baseY;
+    
+    if (movementMethod == MovementMethod.eye) {
+      // EYE TRACKING MODE: Use eye position + head pose
+      final leftEye = face.landmarks[FaceLandmarkType.leftEye];
+      final rightEye = face.landmarks[FaceLandmarkType.rightEye];
+
+      if (leftEye == null || rightEye == null) {
+        return null;
+      }
+
+      // Calculate center point between eyes (in camera pixel coordinates)
+      final eyeCenterX = (leftEye.position.x + rightEye.position.x) / 2;
+      final eyeCenterY = (leftEye.position.y + rightEye.position.y) / 2;
+      
+      // Get camera dimensions from face bounding box (more reliable than hardcoding)
+      final boundingBox = face.boundingBox;
+      final cameraWidth = boundingBox.right + boundingBox.left + boundingBox.width;
+      final cameraHeight = boundingBox.bottom + boundingBox.top + boundingBox.height;
+
+      // Normalize eye center to 0-1 range (percentage of camera frame)
+      baseX = eyeCenterX / cameraWidth;
+      baseY = eyeCenterY / cameraHeight;
+    } else {
+      // HEAD TRACKING MODE: Use center of screen as base, movement only from head pose
+      baseX = 0.5; // Center of screen
+      baseY = 0.5; // Center of screen
+    }
+
+    // Convert head angles to movement offset (in normalized 0-1 space)
     // Front camera is mirrored, so we need to invert:
     // - Positive yaw (head turns right) → cursor should move right → need positive offset
     // - Positive pitch (head tilts down) → cursor should move down → need positive offset
@@ -94,9 +109,9 @@ class EyeTrackerService {
     final headOffsetX = -(headYaw / 90.0) * sensitivity;
     final headOffsetY = -(headPitch / 90.0) * sensitivity;
 
-    // Apply head pose offset to normalized eye position
-    final gazeNormalizedX = normalizedEyeX + headOffsetX + _horizontalOffset;
-    final gazeNormalizedY = normalizedEyeY + headOffsetY + _verticalOffset;
+    // Apply head pose offset to base position
+    final gazeNormalizedX = baseX + headOffsetX + _horizontalOffset;
+    final gazeNormalizedY = baseY + headOffsetY + _verticalOffset;
 
     // Map to screen coordinates and clamp to screen bounds
     final gazeX = (gazeNormalizedX * screenWidth).clamp(0.0, screenWidth.toDouble());
@@ -104,7 +119,8 @@ class EyeTrackerService {
 
     // Debug logging (occasional)
     if (DateTime.now().millisecond < 100) {
-      print('👁️ Gaze: eye(${eyeCenterX.toInt()},${eyeCenterY.toInt()}) '
+      final modeSymbol = movementMethod == MovementMethod.eye ? '👁️' : '🧑';
+      print('$modeSymbol ${movementMethod.name.toUpperCase()}: '
             'head(${headYaw.toStringAsFixed(1)}°,${headPitch.toStringAsFixed(1)}°) '
             '→ screen(${gazeX.toInt()},${gazeY.toInt()})');
     }

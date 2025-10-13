@@ -10,6 +10,7 @@ class AACConfig {
   final bool showCameraPreview;
   final bool showGazeCursor;
   final SelectionMethod selectionMethod;
+  final MovementMethod movementMethod;
 
   const AACConfig({
     required this.version,
@@ -20,6 +21,7 @@ class AACConfig {
     this.showCameraPreview = false,
     this.showGazeCursor = true,
     this.selectionMethod = SelectionMethod.blink,
+    this.movementMethod = MovementMethod.eye,
   });
 
   /// Creates an AACConfig from a map (for YAML parsing)
@@ -48,6 +50,12 @@ class AACConfig {
       orElse: () => SelectionMethod.blink,
     );
 
+    final movementMethodStr = map['movement_method']?.toString() ?? 'eye';
+    final movementMethod = MovementMethod.values.firstWhere(
+      (m) => m.name == movementMethodStr,
+      orElse: () => MovementMethod.eye,
+    );
+
     return AACConfig(
       version: map['version']?.toString() ?? '1.0',
       layout: layout,
@@ -57,6 +65,7 @@ class AACConfig {
       showCameraPreview: map['show_camera_preview'] == true,
       showGazeCursor: map['show_gaze_cursor'] != false, // Default to true
       selectionMethod: selectionMethod,
+      movementMethod: movementMethod,
     );
   }
 
@@ -71,6 +80,7 @@ class AACConfig {
       'show_camera_preview': showCameraPreview,
       'show_gaze_cursor': showGazeCursor,
       'selection_method': selectionMethod.name,
+      'movement_method': movementMethod.name,
     };
   }
 
@@ -92,7 +102,8 @@ class AACConfig {
         other.items.length == items.length &&
         other.showCameraPreview == showCameraPreview &&
         other.showGazeCursor == showGazeCursor &&
-        other.selectionMethod == selectionMethod;
+        other.selectionMethod == selectionMethod &&
+        other.movementMethod == movementMethod;
   }
 
   @override
@@ -104,7 +115,8 @@ class AACConfig {
         items.length.hashCode ^
         showCameraPreview.hashCode ^
         showGazeCursor.hashCode ^
-        selectionMethod.hashCode;
+        selectionMethod.hashCode ^
+        movementMethod.hashCode;
   }
 
   @override
@@ -123,5 +135,11 @@ enum LayoutType {
 enum SelectionMethod {
   blink,  // User blinks to select
   mouth,  // User opens mouth to select
+}
+
+/// Movement method for cursor tracking
+enum MovementMethod {
+  eye,   // Track eye gaze for cursor movement
+  head,  // Track head pose for cursor movement
 }
 

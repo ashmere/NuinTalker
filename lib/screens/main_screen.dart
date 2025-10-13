@@ -50,9 +50,9 @@ class _MainScreenState extends State<MainScreen> {
                     const double actionButtonsHeight = 60.0; // Speak/Clear/Selector buttons
                     const double sentenceBuilderHeight = 80.0; // Sentence box
                     const double bottomBarHeight = 56.0; // App title/home/settings
-                    const double cameraPreviewHeight = 96.0; // Camera preview + padding (if shown)
-                    const double statusIndicatorHeight = 96.0; // Status indicator + padding (if shown)
-                    const double padding = 36.0; // Total padding (adjusted)
+                    const double cameraPreviewHeight = 112.0; // Camera preview + padding (increased for dual display)
+                    const double statusIndicatorHeight = 112.0; // Status indicator + padding (increased)
+                    const double padding = 48.0; // Total padding (increased for safety)
                     
                     // Calculate total height used by fixed elements
                     double fixedHeight = actionButtonsHeight + sentenceBuilderHeight + bottomBarHeight + padding;
@@ -148,8 +148,8 @@ class _MainScreenState extends State<MainScreen> {
                           // Action buttons row - equal width buttons
                           LayoutBuilder(
                             builder: (context, constraints) {
-                              final maxWidth = constraints.maxWidth.clamp(0.0, 700.0);
-                              final buttonWidth = (maxWidth - 24) / 3; // 3 buttons, 12px gap each
+                              final maxWidth = constraints.maxWidth.clamp(0.0, 900.0);
+                              final buttonWidth = (maxWidth - 36) / 4; // 4 buttons, 12px gap each
                               
                               return Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -218,6 +218,34 @@ class _MainScreenState extends State<MainScreen> {
                                       ),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.blue.shade600,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        minimumSize: const Size(0, 56),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  
+                                  // Movement method toggle button
+                                  SizedBox(
+                                    width: buttonWidth,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () => appState.toggleMovementMethod(),
+                                      icon: Icon(
+                                        appState.movementMethod == MovementMethod.eye 
+                                          ? Icons.remove_red_eye 
+                                          : Icons.face,
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        appState.movementMethod == MovementMethod.eye ? 'Eye' : 'Head',
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.purple.shade600,
                                         foregroundColor: Colors.white,
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                                         shape: RoundedRectangleBorder(

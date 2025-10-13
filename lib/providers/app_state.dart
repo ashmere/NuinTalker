@@ -8,7 +8,7 @@ import '../models/aac_config.dart';
 import '../models/aac_item.dart';
 import '../models/gaze_point.dart';
 import '../services/config_loader.dart';
-import '../services/eye_tracker_service.dart';
+import '../services/movement_tracker_service.dart';
 import '../services/selector_detector_service.dart';
 import '../services/tts_service.dart';
 
@@ -16,7 +16,7 @@ import '../services/tts_service.dart';
 class AppState extends ChangeNotifier {
   // Services
   final ConfigLoader _configLoader = ConfigLoader();
-  final EyeTrackerService _eyeTracker = EyeTrackerService();
+  final MovementTrackerService _movementTracker = MovementTrackerService();
   final SelectorDetectorService _selectorDetector = SelectorDetectorService();
   final TTSService _ttsService = TTSService();
 
@@ -43,6 +43,9 @@ class AppState extends ChangeNotifier {
   
   // Selection method
   SelectionMethod _selectionMethod = SelectionMethod.blink;
+  
+  // Movement method
+  MovementMethod _movementMethod = MovementMethod.eye;
   
   // Grid layout configuration
   int _gridColumns = 3; // Default 3 columns
@@ -77,6 +80,7 @@ class AppState extends ChangeNotifier {
   bool get faceDetected => _faceDetected;
   bool get blinkDetected => _blinkDetected;
   SelectionMethod get selectionMethod => _selectionMethod;
+  MovementMethod get movementMethod => _movementMethod;
   int get gridColumns => _gridColumns;
   int get gridRows => _gridRows;
   bool get showCameraPreview => _showCameraPreview;
@@ -92,6 +96,7 @@ class AppState extends ChangeNotifier {
     _currentConfig = await _configLoader.loadFromAsset('assets/config/default.yaml');
     _currentItems = _currentConfig!.items;
     _selectionMethod = _currentConfig!.selectionMethod;
+    _movementMethod = _currentConfig!.movementMethod;
 
     // Initialize TTS
     await _ttsService.initialize();
@@ -168,7 +173,7 @@ class AppState extends ChangeNotifier {
         return;
       }
 
-      final faces = await _eyeTracker.detectFaces(inputImage);
+      final faces = await _movementTracker.detectFaces(inputImage);
       
       if (faces.isNotEmpty) {
         _faceDetected = true;
@@ -180,10 +185,11 @@ class AppState extends ChangeNotifier {
         // Calculate gaze point
         final screenWidth = 1920; // Should be actual screen width
         final screenHeight = 1080; // Should be actual screen height
-        final rawGazePoint = _eyeTracker.calculateGazePoint(
+        final rawGazePoint = _movementTracker.calculateGazePoint(
           face,
           screenWidth,
           screenHeight,
+          movementMethod: _movementMethod,
           sensitivity: _eyeTrackingSensitivity,
         );
         
@@ -435,6 +441,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   
+  /// Toggles movement method between eye and head tracking
+  void toggleMovementMethod() {
+    if (_movementMethod == MovementMethod.eye) {
+      _movementMethod = MovementMethod.head;
+      debugPrint('Movement method changed to: head tracking');
+    } else {
+      _movementMethod = MovementMethod.eye;
+      debugPrint('Movement method changed to: eye tracking');
+    }
+    notifyListeners();
+  }
+  
   /// Updates grid layout and display settings
   void updateGridSettings(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset cameraResolution, int frameSkip) {
     // Validate inputs
@@ -480,7 +498,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _selectorSubscription?.cancel();
     _cameraController?.dispose();
-    _eyeTracker.dispose();
+    _movementTracker.dispose();
     _selectorDetector.dispose();
     _ttsService.dispose();
     WakelockPlus.disable(); // Allow screen to sleep again
