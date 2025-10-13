@@ -23,10 +23,12 @@ class EyeTrackerService {
       enableClassification: true, // For eye open probability
       enableLandmarks: true, // For eye positions
       enableTracking: true, // For consistent face tracking
-      performanceMode: FaceDetectorMode.accurate,
+      performanceMode: FaceDetectorMode.fast, // Use fast mode for real-time detection
+      minFaceSize: 0.1, // Detect smaller faces (10% of image)
     );
 
     _faceDetector = FaceDetector(options: options);
+    print('ML Kit Face Detector initialized with fast mode');
   }
 
   /// Processes an input image and detects faces
@@ -35,8 +37,18 @@ class EyeTrackerService {
 
     try {
       final faces = await _faceDetector.processImage(inputImage);
+      // Debug logging
+      if (faces.isEmpty) {
+        // Don't log every time, just occasionally
+        if (DateTime.now().second % 5 == 0) {
+          print('ML Kit: No faces detected in frame');
+        }
+      } else {
+        print('ML Kit: Detected ${faces.length} face(s)');
+      }
       return faces;
     } catch (e) {
+      print('ML Kit error: $e');
       return [];
     }
   }

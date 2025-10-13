@@ -105,6 +105,11 @@ class AppState extends ChangeNotifier {
     _isProcessing = true;
 
     try {
+      // Log image details occasionally
+      if (DateTime.now().second % 10 == 0 && DateTime.now().millisecond < 100) {
+        debugPrint('Processing camera image: ${image.width}x${image.height}, format: ${image.format.group}');
+      }
+      
       final inputImage = _convertCameraImage(image);
       if (inputImage == null) {
         _isProcessing = false;
