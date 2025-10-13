@@ -252,22 +252,19 @@ class _MainScreenState extends State<MainScreen> {
                                 minimumSize: const Size(120, 48),
                               ),
                             ),
+                          
+                          // Settings button - bottom right
+                          IconButton(
+                            onPressed: () => _openSettings(context, appState),
+                            icon: const Icon(Icons.settings),
+                            color: Colors.blue.shade700,
+                            iconSize: 28,
+                            tooltip: 'Settings',
+                          ),
                         ],
                       ),
                     ),
                   ],
-                ),
-                
-                // Settings button - top right corner
-                Positioned(
-                  top: 16,
-                  right: 16,
-                  child: FloatingActionButton(
-                    onPressed: () => _openSettings(context, appState),
-                    backgroundColor: Colors.blue.shade700,
-                    foregroundColor: Colors.white,
-                    child: const Icon(Icons.settings, size: 32),
-                  ),
                 ),
                 
                 // Debug overlay on top (gaze cursor only)
