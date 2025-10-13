@@ -29,7 +29,7 @@ class AppState extends ChangeNotifier {
   
   // Gaze smoothing for better tracking
   final List<GazePoint> _gazeHistory = [];
-  static const int _maxGazeHistory = 5; // Average last 5 points for smoothing
+  static const int _maxGazeHistory = 10; // Average last 10 points for smoother cursor movement
   
   // Camera
   CameraController? _cameraController;
@@ -158,16 +158,26 @@ class AppState extends ChangeNotifier {
             _gazeHistory.removeAt(0);
           }
           
-          // Average the recent gaze points for smoother tracking
-          final avgX = _gazeHistory.map((p) => p.x).reduce((a, b) => a + b) / _gazeHistory.length;
-          final avgY = _gazeHistory.map((p) => p.y).reduce((a, b) => a + b) / _gazeHistory.length;
-          final avgConfidence = _gazeHistory.map((p) => p.confidence).reduce((a, b) => a + b) / _gazeHistory.length;
+          // Weighted average - recent points have more influence for responsiveness
+          double totalWeight = 0;
+          double weightedX = 0;
+          double weightedY = 0;
+          double weightedConfidence = 0;
+          
+          for (int i = 0; i < _gazeHistory.length; i++) {
+            // Linear weighting: newer points get more weight
+            final weight = (i + 1).toDouble();
+            totalWeight += weight;
+            weightedX += _gazeHistory[i].x * weight;
+            weightedY += _gazeHistory[i].y * weight;
+            weightedConfidence += _gazeHistory[i].confidence * weight;
+          }
           
           _currentGazePoint = GazePoint(
-            x: avgX,
-            y: avgY,
+            x: weightedX / totalWeight,
+            y: weightedY / totalWeight,
             timestamp: DateTime.now(),
-            confidence: avgConfidence,
+            confidence: weightedConfidence / totalWeight,
           );
         }
         
