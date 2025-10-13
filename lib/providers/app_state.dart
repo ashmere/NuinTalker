@@ -61,6 +61,9 @@ class AppState extends ChangeNotifier {
   ResolutionPreset _cameraResolution = ResolutionPreset.low; // Default: low (320x240) for battery
   int _cameraFrameSkip = 2; // Process every Nth frame (2 = every 2nd frame = ~15 FPS)
   
+  // Dwell selection settings
+  double _dwellTime = 1.0; // Default: 1.0 second (in seconds, 0.25 to 5.0)
+  
   // Gaze tracking for item selection
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
@@ -89,6 +92,7 @@ class AppState extends ChangeNotifier {
   double get eyeTrackingSensitivity => _eyeTrackingSensitivity;
   ResolutionPreset get cameraResolution => _cameraResolution;
   int get cameraFrameSkip => _cameraFrameSkip;
+  double get dwellTime => _dwellTime;
 
   /// Initializes the app state
   Future<void> initialize() async {
@@ -365,6 +369,21 @@ class AppState extends ChangeNotifier {
       
       if (item != null) {
         debugPrint('Now hovering: ${item.text}');
+        
+        // If selection method is dwell, schedule auto-selection after dwell time
+        if (_selectionMethod == SelectionMethod.dwell) {
+          final dwellDuration = Duration(milliseconds: (_dwellTime * 1000).round());
+          Future.delayed(dwellDuration, () {
+            // Check if still hovering on the same item after dwell time
+            if (_hoveredItem == item && _hoverStartTime != null) {
+              final elapsed = DateTime.now().difference(_hoverStartTime!);
+              if (elapsed >= dwellDuration) {
+                debugPrint('Dwell selection triggered for: ${item.text} after ${elapsed.inMilliseconds}ms');
+                selectItem(item);
+              }
+            }
+          });
+        }
       }
     }
   }
@@ -429,11 +448,14 @@ class AppState extends ChangeNotifier {
     await _ttsService.speak(sentence);
   }
   
-  /// Toggles selection method between blink and mouth
+  /// Toggles selection method between blink, mouth, and dwell
   void toggleSelectionMethod() {
     if (_selectionMethod == SelectionMethod.blink) {
       _selectionMethod = SelectionMethod.mouth;
       debugPrint('Selection method changed to: mouth opening');
+    } else if (_selectionMethod == SelectionMethod.mouth) {
+      _selectionMethod = SelectionMethod.dwell;
+      debugPrint('Selection method changed to: dwell (${_dwellTime}s)');
     } else {
       _selectionMethod = SelectionMethod.blink;
       debugPrint('Selection method changed to: blink');
@@ -454,7 +476,7 @@ class AppState extends ChangeNotifier {
   }
   
   /// Updates grid layout and display settings
-  void updateGridSettings(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset cameraResolution, int frameSkip) {
+  void updateGridSettings(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset cameraResolution, int frameSkip, double dwellTime) {
     // Validate inputs
     if (columns < 2 || columns > 6 || rows < 2 || rows > 8) {
       debugPrint('Invalid grid settings: columns=$columns, rows=$rows');
@@ -471,19 +493,25 @@ class AppState extends ChangeNotifier {
       return;
     }
     
+    if (dwellTime < 0.25 || dwellTime > 5.0) {
+      debugPrint('Invalid dwell time: $dwellTime (must be 0.25-5.0)');
+      return;
+    }
+    
     _gridColumns = columns;
     _gridRows = rows;
     _showCameraPreview = showCameraPreview;
     _showGazeCursor = showGazeCursor;
     _showStatusIndicator = showStatusIndicator;
     _eyeTrackingSensitivity = sensitivity;
+    _dwellTime = dwellTime;
     
     // Check if camera settings changed - need to reinitialize camera
     bool cameraSettingsChanged = (_cameraResolution != cameraResolution || _cameraFrameSkip != frameSkip);
     _cameraResolution = cameraResolution;
     _cameraFrameSkip = frameSkip;
     
-    debugPrint('Settings updated: ${columns}x$rows cards, preview=$showCameraPreview, cursor=$showGazeCursor, status=$showStatusIndicator, sensitivity=$sensitivity, resolution=$cameraResolution, frameSkip=$frameSkip');
+    debugPrint('Settings updated: ${columns}x$rows cards, preview=$showCameraPreview, cursor=$showGazeCursor, status=$showStatusIndicator, sensitivity=$sensitivity, resolution=$cameraResolution, frameSkip=$frameSkip, dwellTime=${dwellTime}s');
     
     // Reinitialize camera if settings changed
     if (cameraSettingsChanged && _cameraController != null) {

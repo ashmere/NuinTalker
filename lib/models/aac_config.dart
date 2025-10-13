@@ -135,6 +135,7 @@ enum LayoutType {
 enum SelectionMethod {
   blink,  // User blinks to select
   mouth,  // User opens mouth to select
+  dwell,  // User dwells (gazes) for a duration to select
 }
 
 /// Movement method for cursor tracking

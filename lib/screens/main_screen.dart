@@ -76,6 +76,7 @@ class _MainScreenState extends State<MainScreen> {
                             currentGazePoint: appState.currentGazePoint,
                             onItemSelected: (item) => appState.selectItem(item),
                             onItemHovered: (item) => appState.updateHoveredItem(item),
+                            dwellTime: Duration(milliseconds: (appState.dwellTime * 1000).round()),
                           ),
                         ),
 
@@ -209,11 +210,17 @@ class _MainScreenState extends State<MainScreen> {
                                       icon: Icon(
                                         appState.selectionMethod == SelectionMethod.blink 
                                           ? Icons.visibility_off 
-                                          : Icons.mood,
+                                          : appState.selectionMethod == SelectionMethod.mouth
+                                            ? Icons.mood
+                                            : Icons.timer,
                                         size: 20,
                                       ),
                                       label: Text(
-                                        appState.selectionMethod == SelectionMethod.blink ? 'Blink' : 'Mouth',
+                                        appState.selectionMethod == SelectionMethod.blink 
+                                          ? 'Blink' 
+                                          : appState.selectionMethod == SelectionMethod.mouth
+                                            ? 'Mouth'
+                                            : 'Dwell',
                                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                                       ),
                                       style: ElevatedButton.styleFrom(
@@ -378,8 +385,9 @@ class _MainScreenState extends State<MainScreen> {
           eyeTrackingSensitivity: appState.eyeTrackingSensitivity,
           cameraResolution: appState.cameraResolution,
           cameraFrameSkip: appState.cameraFrameSkip,
-          onSave: (columns, rows, showCameraPreview, showGazeCursor, showStatusIndicator, sensitivity, resolution, frameSkip) {
-            appState.updateGridSettings(columns, rows, showCameraPreview, showGazeCursor, showStatusIndicator, sensitivity, resolution, frameSkip);
+          dwellTime: appState.dwellTime,
+          onSave: (columns, rows, showCameraPreview, showGazeCursor, showStatusIndicator, sensitivity, resolution, frameSkip, dwellTime) {
+            appState.updateGridSettings(columns, rows, showCameraPreview, showGazeCursor, showStatusIndicator, sensitivity, resolution, frameSkip, dwellTime);
           },
         ),
       ),

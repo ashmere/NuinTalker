@@ -87,10 +87,10 @@ class SelectorDetectorService {
     final mouthOpenRatio = mouthHeight / faceHeight;
     
     // Detect mouth opening (ratio increases above threshold)
-    // Increased threshold to 0.10 to prevent breathing from triggering
-    // Typical values: closed ~0.02-0.04, breathing ~0.05-0.07, deliberate open ~0.10-0.15
-    const double openThreshold = 0.10;
-    const Duration minOpenDuration = Duration(milliseconds: 300); // Must be open for 300ms
+    // Lowered threshold to make detection more sensitive
+    // Typical values: closed ~0.02-0.04, breathing ~0.05-0.07, deliberate open ~0.08-0.15
+    const double openThreshold = 0.07; // Lowered from 0.10 to 0.07
+    const Duration minOpenDuration = Duration(milliseconds: 200); // Reduced from 300ms to 200ms
     
     final now = DateTime.now();
     

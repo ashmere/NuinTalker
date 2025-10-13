@@ -12,7 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final double eyeTrackingSensitivity;
   final ResolutionPreset cameraResolution;
   final int cameraFrameSkip;
-  final Function(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset resolution, int frameSkip) onSave;
+  final double dwellTime;
+  final Function(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset resolution, int frameSkip, double dwellTime) onSave;
 
   const SettingsScreen({
     super.key,
@@ -24,6 +25,7 @@ class SettingsScreen extends StatefulWidget {
     required this.eyeTrackingSensitivity,
     required this.cameraResolution,
     required this.cameraFrameSkip,
+    required this.dwellTime,
     required this.onSave,
   });
 
@@ -40,6 +42,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late double _sensitivity;
   late ResolutionPreset _cameraResolution;
   late int _frameSkip;
+  late double _dwellTime;
 
   @override
   void initState() {
@@ -52,6 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _sensitivity = widget.eyeTrackingSensitivity;
     _cameraResolution = widget.cameraResolution;
     _frameSkip = widget.cameraFrameSkip;
+    _dwellTime = widget.dwellTime;
   }
 
   @override
@@ -260,6 +264,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
             
             const SizedBox(height: 24),
             
+            // Dwell selection time section
+            Text(
+              'Dwell Selection Time',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue.shade900,
+              ),
+            ),
+            const SizedBox(height: 16),
+            
+            // Dwell time slider
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Dwell Time:',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${_dwellTime.toStringAsFixed(2)}s',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.orange.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Slider(
+                    value: _dwellTime,
+                    min: 0.25,
+                    max: 5.0,
+                    divisions: 19, // (5.0 - 0.25) / 0.25 = 19 divisions
+                    label: '${_dwellTime.toStringAsFixed(2)}s',
+                    onChanged: (value) => setState(() => _dwellTime = value),
+                    activeColor: Colors.orange,
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Fast (0.25s)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      Text(
+                        'Slow (5.0s)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'How long to look at item before it selects (dwell mode only)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            const SizedBox(height: 24),
+            
             // Camera settings section
             Text(
               'Camera Settings',
@@ -408,7 +505,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // Save button
             ElevatedButton(
               onPressed: () {
-                widget.onSave(_columns, _rows, _showCameraPreview, _showGazeCursor, _showStatusIndicator, _sensitivity, _cameraResolution, _frameSkip);
+                widget.onSave(_columns, _rows, _showCameraPreview, _showGazeCursor, _showStatusIndicator, _sensitivity, _cameraResolution, _frameSkip, _dwellTime);
                 Navigator.of(context).pop();
               },
               style: ElevatedButton.styleFrom(

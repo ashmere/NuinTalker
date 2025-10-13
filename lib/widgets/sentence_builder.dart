@@ -36,7 +36,9 @@ class SentenceBuilder extends StatelessWidget {
               child: Text(
                 selectionMethod == SelectionMethod.blink 
                   ? 'Blink to select words'
-                  : 'Open mouth to select words',
+                  : selectionMethod == SelectionMethod.mouth
+                    ? 'Open mouth to select words'
+                    : 'Dwell on words to select',
                 style: TextStyle(
                   fontSize: 13,
                   color: Colors.grey.shade600,
