@@ -74,14 +74,16 @@ class AppState extends ChangeNotifier {
 
       _cameraController = CameraController(
         frontCamera,
-        ResolutionPreset.low, // Use low resolution for better emulator compatibility
+        ResolutionPreset.medium, // Medium resolution for better face detection
         enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.yuv420, // Try YUV420 instead of NV21
+        imageFormatGroup: ImageFormatGroup.yuv420, // YUV420 (NV21 on Android)
       );
 
       await _cameraController!.initialize();
       
       debugPrint('Camera initialized: ${_cameraController!.value.previewSize}');
+      debugPrint('Camera sensor orientation: ${frontCamera.sensorOrientation}°');
+      debugPrint('Camera lens direction: ${frontCamera.lensDirection}');
       
       // Start image stream for face detection
       try {
@@ -168,19 +170,52 @@ class AppState extends ChangeNotifier {
         return null;
       }
 
+      // Determine rotation based on camera sensor orientation
+      final camera = _cameraController?.description;
+      final sensorOrientation = camera?.sensorOrientation ?? 0;
+      
+      InputImageRotation rotation;
+      switch (sensorOrientation) {
+        case 90:
+          rotation = InputImageRotation.rotation90deg;
+          break;
+        case 180:
+          rotation = InputImageRotation.rotation180deg;
+          break;
+        case 270:
+          rotation = InputImageRotation.rotation270deg;
+          break;
+        default:
+          rotation = InputImageRotation.rotation0deg;
+      }
+
+      // Map ImageFormat to InputImageFormat
+      InputImageFormat? format;
+      switch (image.format.group) {
+        case ImageFormatGroup.yuv420:
+          format = InputImageFormat.nv21; // Android typically uses NV21 for YUV420
+          break;
+        case ImageFormatGroup.bgra8888:
+          format = InputImageFormat.bgra8888;
+          break;
+        case ImageFormatGroup.jpeg:
+          format = InputImageFormat.yuv420;
+          break;
+        default:
+          format = InputImageFormat.nv21;
+      }
+
+      // For Android, we need to pass the planes data correctly
       final WriteBuffer allBytes = WriteBuffer();
       for (final Plane plane in image.planes) {
         allBytes.putUint8List(plane.bytes);
       }
       final bytes = allBytes.done().buffer.asUint8List();
 
-      final imageRotation = InputImageRotation.rotation0deg;
-
-      // Use yuv420 format which is more compatible
       final inputImageData = InputImageMetadata(
         size: Size(image.width.toDouble(), image.height.toDouble()),
-        rotation: imageRotation,
-        format: InputImageFormat.yuv420,
+        rotation: rotation,
+        format: format,
         bytesPerRow: image.planes[0].bytesPerRow,
       );
 
