@@ -5,6 +5,7 @@ import '../widgets/aac_grid.dart';
 import '../widgets/sentence_builder.dart';
 import '../widgets/debug_overlay.dart';
 import '../widgets/camera_preview_widget.dart';
+import '../widgets/status_indicator.dart';
 
 /// Main screen of the AAC app
 class MainScreen extends StatefulWidget {
@@ -53,94 +54,94 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
 
-                    // Compact bottom bar with camera preview, sentence builder, and title
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.15),
-                            blurRadius: 8,
-                            offset: const Offset(0, -2),
-                          ),
-                        ],
+                    // Bottom section with camera and status
+                    if (appState.currentConfig?.showCameraPreview == true)
+                      Container(
+                        padding: const EdgeInsets.all(8.0),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.15),
+                              blurRadius: 8,
+                              offset: const Offset(0, -2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            // Camera preview
+                            CameraPreviewWidget(
+                              cameraController: appState.cameraController,
+                            ),
+                            const SizedBox(width: 8),
+                            
+                            // Status indicator next to camera
+                            StatusIndicator(
+                              faceDetected: appState.faceDetected,
+                              blinkDetected: appState.blinkDetected,
+                              gazePoint: appState.currentGazePoint,
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                    
+                    // Bottom bar with NuinTalker name and sentence builder
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        border: Border(
+                          top: BorderSide(color: Colors.grey.shade300),
+                        ),
+                      ),
+                      child: Row(
                         children: [
-                          // Camera preview and sentence builder row
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                // Camera preview (if enabled)
-                                if (appState.currentConfig?.showCameraPreview == true) ...[
-                                  CameraPreviewWidget(
-                                    cameraController: appState.cameraController,
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                                
-                                // Sentence Builder - takes remaining space
-                                Expanded(
-                                  child: SentenceBuilder(
-                                    selectedItems: appState.selectedItems,
-                                    onClear: () => appState.clearSelection(),
-                                    onSpeak: () => appState.speakSentence(),
-                                    currentGazePoint: appState.currentGazePoint,
+                          // App title and back button
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade700,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Text(
+                                  'NuinTalker',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                              
+                              // Back button (when in category)
+                              if (appState.canGoBack)
+                                IconButton(
+                                  icon: const Icon(Icons.arrow_back, size: 18),
+                                  onPressed: () => appState.goBack(),
+                                  tooltip: 'Go Back',
+                                  padding: const EdgeInsets.only(left: 8),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
+                                ),
+                            ],
                           ),
                           
-                          // Minimal footer with app title and controls
-                          Container(
-                            height: 36,
-                            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              border: Border(
-                                top: BorderSide(color: Colors.grey.shade300),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                // App title - small
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.shade700,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text(
-                                    'NuinTalker',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                
-                                const Spacer(),
-                                
-                                // Back button (when in category)
-                                if (appState.canGoBack)
-                                  IconButton(
-                                    icon: const Icon(Icons.arrow_back, size: 18),
-                                    onPressed: () => appState.goBack(),
-                                    tooltip: 'Go Back',
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(
-                                      minWidth: 32,
-                                      minHeight: 32,
-                                    ),
-                                  ),
-                                
-                                // Debug info removed - now in debug overlay
-                              ],
+                          const SizedBox(width: 12),
+                          
+                          // Sentence Builder - takes remaining space
+                          Expanded(
+                            child: SentenceBuilder(
+                              selectedItems: appState.selectedItems,
+                              onClear: () => appState.clearSelection(),
+                              onSpeak: () => appState.speakSentence(),
+                              currentGazePoint: appState.currentGazePoint,
                             ),
                           ),
                         ],
@@ -149,12 +150,13 @@ class _MainScreenState extends State<MainScreen> {
                   ],
                 ),
                 
-                // Debug overlay on top
+                // Debug overlay on top (gaze cursor only)
                 DebugOverlay(
                   gazePoint: appState.currentGazePoint,
                   faceDetected: appState.faceDetected,
                   blinkDetected: appState.blinkDetected,
                   screenSize: MediaQuery.of(context).size,
+                  showGazeCursor: appState.currentConfig?.showGazeCursor ?? true,
                 ),
               ],
             );

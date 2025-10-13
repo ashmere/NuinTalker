@@ -8,6 +8,7 @@ class AACConfig {
   final int? rows;
   final List<AACItem> items;
   final bool showCameraPreview;
+  final bool showGazeCursor;
 
   const AACConfig({
     required this.version,
@@ -16,6 +17,7 @@ class AACConfig {
     this.rows,
     required this.items,
     this.showCameraPreview = false,
+    this.showGazeCursor = true,
   });
 
   /// Creates an AACConfig from a map (for YAML parsing)
@@ -45,6 +47,7 @@ class AACConfig {
       rows: rows,
       items: items,
       showCameraPreview: map['show_camera_preview'] == true,
+      showGazeCursor: map['show_gaze_cursor'] != false, // Default to true
     );
   }
 
@@ -57,6 +60,7 @@ class AACConfig {
       if (rows != null) 'rows': rows,
       'items': items.map((item) => item.toMap()).toList(),
       'show_camera_preview': showCameraPreview,
+      'show_gaze_cursor': showGazeCursor,
     };
   }
 
@@ -76,7 +80,8 @@ class AACConfig {
         other.columns == columns &&
         other.rows == rows &&
         other.items.length == items.length &&
-        other.showCameraPreview == showCameraPreview;
+        other.showCameraPreview == showCameraPreview &&
+        other.showGazeCursor == showGazeCursor;
   }
 
   @override
@@ -86,7 +91,8 @@ class AACConfig {
         columns.hashCode ^
         rows.hashCode ^
         items.length.hashCode ^
-        showCameraPreview.hashCode;
+        showCameraPreview.hashCode ^
+        showGazeCursor.hashCode;
   }
 
   @override
