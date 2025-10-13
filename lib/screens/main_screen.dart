@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
+import '../models/aac_config.dart';
 import '../widgets/aac_grid.dart';
 import '../widgets/sentence_builder.dart';
 import '../widgets/debug_overlay.dart';
