@@ -74,19 +74,28 @@ class AppState extends ChangeNotifier {
 
       _cameraController = CameraController(
         frontCamera,
-        ResolutionPreset.medium,
+        ResolutionPreset.low, // Use low resolution for better emulator compatibility
         enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.nv21, // For Android
+        imageFormatGroup: ImageFormatGroup.yuv420, // Try YUV420 instead of NV21
       );
 
       await _cameraController!.initialize();
       
+      debugPrint('Camera initialized: ${_cameraController!.value.previewSize}');
+      
       // Start image stream for face detection
-      await _cameraController!.startImageStream(_processCameraImage);
+      try {
+        await _cameraController!.startImageStream(_processCameraImage);
+        debugPrint('Image stream started successfully');
+      } catch (streamError) {
+        debugPrint('Error starting image stream: $streamError');
+        // Try to continue without image stream - camera preview will still work
+      }
 
       notifyListeners();
     } catch (e) {
       debugPrint('Error initializing camera: $e');
+      rethrow;
     }
   }
 
@@ -130,7 +139,16 @@ class AppState extends ChangeNotifier {
         }
       }
     } catch (e) {
-      debugPrint('Error processing camera image: $e');
+      // Log but don't crash - camera stream errors are common on emulators
+      if (e.toString().contains('Bad position') || e.toString().contains('IllegalArgumentException')) {
+        // Known emulator camera issue - stop trying to process
+        debugPrint('Camera stream incompatible with emulator. Consider testing on real device.');
+        try {
+          await _cameraController?.stopImageStream();
+        } catch (_) {}
+      } else {
+        debugPrint('Error processing camera image: $e');
+      }
     } finally {
       _isProcessing = false;
     }
@@ -139,6 +157,12 @@ class AppState extends ChangeNotifier {
   /// Converts CameraImage to InputImage for ML Kit
   InputImage? _convertCameraImage(CameraImage image) {
     try {
+      // Validate image dimensions
+      if (image.planes.isEmpty) {
+        debugPrint('Camera image has no planes');
+        return null;
+      }
+
       final WriteBuffer allBytes = WriteBuffer();
       for (final Plane plane in image.planes) {
         allBytes.putUint8List(plane.bytes);
@@ -147,10 +171,11 @@ class AppState extends ChangeNotifier {
 
       final imageRotation = InputImageRotation.rotation0deg;
 
+      // Use yuv420 format which is more compatible
       final inputImageData = InputImageMetadata(
         size: Size(image.width.toDouble(), image.height.toDouble()),
         rotation: imageRotation,
-        format: InputImageFormat.nv21,
+        format: InputImageFormat.yuv420,
         bytesPerRow: image.planes[0].bytesPerRow,
       );
 
