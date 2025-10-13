@@ -54,7 +54,7 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
 
-                    // Bottom section with camera, status, and action buttons
+                    // Bottom section with camera and status
                     if (appState.currentConfig?.showCameraPreview == true)
                       Container(
                         padding: const EdgeInsets.all(8.0),
@@ -83,107 +83,23 @@ class _MainScreenState extends State<MainScreen> {
                               blinkDetected: appState.blinkDetected,
                               gazePoint: appState.currentGazePoint,
                             ),
-                            
-                            const Spacer(),
-                            
-                            // Action buttons
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Speak button
-                                ElevatedButton.icon(
-                                  onPressed: appState.selectedItems.isEmpty ? null : () => appState.speakSentence(),
-                                  icon: const Icon(Icons.volume_up, size: 20),
-                                  label: const Text(
-                                    'Speak',
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green.shade600,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    minimumSize: const Size(90, 48),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                
-                                // Clear button
-                                ElevatedButton.icon(
-                                  onPressed: appState.selectedItems.isEmpty ? null : () => appState.clearSelection(),
-                                  icon: const Icon(Icons.clear, size: 18),
-                                  label: const Text(
-                                    'Clear',
-                                    style: TextStyle(fontSize: 13),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red.shade50,
-                                    foregroundColor: Colors.red.shade700,
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                      side: BorderSide(color: Colors.red.shade300),
-                                    ),
-                                    minimumSize: const Size(80, 48),
-                                  ),
-                                ),
-                              ],
-                            ),
                           ],
                         ),
                       ),
                     
-                    // Bottom bar with NuinTalker name and sentence builder
+                    // Sentence builder with action buttons above it
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: Colors.grey.shade50,
                         border: Border(
                           top: BorderSide(color: Colors.grey.shade300),
                         ),
                       ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // App title and back button
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.shade700,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'NuinTalker',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              
-                              // Back button (when in category)
-                              if (appState.canGoBack)
-                                IconButton(
-                                  icon: const Icon(Icons.arrow_back, size: 18),
-                                  onPressed: () => appState.goBack(),
-                                  tooltip: 'Go Back',
-                                  padding: const EdgeInsets.only(left: 8),
-                                  constraints: const BoxConstraints(
-                                    minWidth: 32,
-                                    minHeight: 32,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          
-                          const SizedBox(width: 12),
-                          
-                          // Sentence Builder - takes remaining space
+                          // Sentence Builder - takes most space
                           Expanded(
                             child: SentenceBuilder(
                               selectedItems: appState.selectedItems,
@@ -192,6 +108,103 @@ class _MainScreenState extends State<MainScreen> {
                               currentGazePoint: appState.currentGazePoint,
                             ),
                           ),
+                          
+                          const SizedBox(width: 8),
+                          
+                          // Action buttons
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Speak button
+                              ElevatedButton.icon(
+                                onPressed: appState.selectedItems.isEmpty ? null : () => appState.speakSentence(),
+                                icon: const Icon(Icons.volume_up, size: 20),
+                                label: const Text(
+                                  'Speak',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green.shade600,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  minimumSize: const Size(90, 44),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              
+                              // Clear button
+                              ElevatedButton.icon(
+                                onPressed: appState.selectedItems.isEmpty ? null : () => appState.clearSelection(),
+                                icon: const Icon(Icons.clear, size: 18),
+                                label: const Text(
+                                  'Clear',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red.shade50,
+                                  foregroundColor: Colors.red.shade700,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                    side: BorderSide(color: Colors.red.shade300),
+                                  ),
+                                  minimumSize: const Size(80, 44),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    // Bottom bar with app name and back button
+                    Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        border: Border(
+                          top: BorderSide(color: Colors.grey.shade300),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          // App title
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade700,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'NuinTalker',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          
+                          const Spacer(),
+                          
+                          // Back button (when in category)
+                          if (appState.canGoBack)
+                            TextButton.icon(
+                              onPressed: () => appState.goBack(),
+                              icon: const Icon(Icons.arrow_back, size: 16),
+                              label: const Text(
+                                'Back',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                minimumSize: const Size(60, 28),
+                              ),
+                            ),
                         ],
                       ),
                     ),
