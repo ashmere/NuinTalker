@@ -9,8 +9,8 @@ void main() async {
   
   // Set preferred orientations
   await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
   ]);
   
   // Hide system UI for immersive experience

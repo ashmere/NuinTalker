@@ -20,35 +20,29 @@ class SentenceBuilder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 120,
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.all(8.0),
+      decoration: const BoxDecoration(
         color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Selected items display
+          // Selected items display - compact
           Expanded(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: Colors.grey.shade300),
               ),
               child: selectedItems.isEmpty
                   ? Center(
                       child: Text(
-                        'Select words by blinking at them',
+                        'Blink to select words',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 13,
                           color: Colors.grey.shade600,
                         ),
                       ),
@@ -63,57 +57,56 @@ class SentenceBuilder extends StatelessWidget {
                               icon: selectedItems[i].icon,
                             ),
                             if (i < selectedItems.length - 1)
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6),
                           ],
                         ],
                       ),
                     ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 8),
           
-          // Action buttons
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          // Action buttons - compact horizontal layout
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               // Speak button
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: selectedItems.isEmpty ? null : onSpeak,
-                  icon: const Icon(Icons.volume_up, size: 28),
-                  label: const Text(
-                    'Speak',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ElevatedButton.icon(
+                onPressed: selectedItems.isEmpty ? null : onSpeak,
+                icon: const Icon(Icons.volume_up, size: 20),
+                label: const Text(
+                  'Speak',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green.shade600,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade600,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
+                  minimumSize: const Size(90, 48),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(width: 6),
               
               // Clear button
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: selectedItems.isEmpty ? null : onClear,
-                  icon: const Icon(Icons.clear, size: 24),
-                  label: const Text(
-                    'Clear',
-                    style: TextStyle(fontSize: 14),
+              ElevatedButton.icon(
+                onPressed: selectedItems.isEmpty ? null : onClear,
+                icon: const Icon(Icons.clear, size: 18),
+                label: const Text(
+                  'Clear',
+                  style: TextStyle(fontSize: 13),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade50,
+                  foregroundColor: Colors.red.shade700,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    side: BorderSide(color: Colors.red.shade300),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red.shade600,
-                    side: BorderSide(color: Colors.red.shade600),
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
+                  minimumSize: const Size(80, 48),
                 ),
               ),
             ],
@@ -137,23 +130,23 @@ class _WordChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.blue.shade100,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.blue.shade300),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Text(icon!, style: const TextStyle(fontSize: 20)),
-            const SizedBox(width: 4),
+            Text(icon!, style: const TextStyle(fontSize: 16)),
+            const SizedBox(width: 3),
           ],
           Text(
             text,
             style: const TextStyle(
-              fontSize: 18,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: Colors.black87,
             ),
