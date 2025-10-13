@@ -44,15 +44,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Grid Settings'),
+        title: const Text('Settings'),
         backgroundColor: Colors.blue,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
             
             // Columns setting
             _buildNumberSelector(
@@ -63,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) => setState(() => _columns = value),
             ),
             
-            const SizedBox(height: 40),
+            const SizedBox(height: 24),
             
             // Rows setting
             _buildNumberSelector(
@@ -74,38 +74,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) => setState(() => _rows = value),
             ),
             
-            const SizedBox(height: 40),
+            const SizedBox(height: 16),
             
             // Preview info
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.blue.shade50,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.blue.shade200),
               ),
-              child: Column(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Grid Preview',
+                    '$_columns × $_rows',
                     style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue.shade900,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    '$_columns columns × $_rows rows',
-                    style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
                       color: Colors.blue.shade700,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(width: 12),
                   Text(
-                    'Total: ${_columns * _rows} cards per screen',
+                    '(${_columns * _rows} cards)',
                     style: TextStyle(
                       fontSize: 16,
                       color: Colors.grey.shade700,
@@ -115,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             
-            const SizedBox(height: 40),
+            const SizedBox(height: 24),
             
             // Display options section
             Text(
@@ -126,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: Colors.blue.shade900,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             
             // Camera preview toggle
             _buildToggleOption(
@@ -137,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.camera_alt,
             ),
             
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             
             // Gaze cursor toggle
             _buildToggleOption(
@@ -148,7 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.visibility,
             ),
             
-            const SizedBox(height: 40),
+            const SizedBox(height: 24),
             
             // Eye tracking sensitivity section
             Text(
@@ -241,7 +233,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             
-            const Spacer(),
+            const SizedBox(height: 32),
             
             // Save button
             ElevatedButton(
@@ -258,7 +250,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const Text('Save Settings'),
             ),
             
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             
             // Cancel button
             OutlinedButton(
@@ -294,7 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -302,26 +294,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             IconButton(
               onPressed: value > min ? () => onChanged(value - 1) : null,
               icon: const Icon(Icons.remove_circle),
-              iconSize: 48,
+              iconSize: 40,
               color: value > min ? Colors.blue : Colors.grey,
             ),
             
-            const SizedBox(width: 20),
+            const SizedBox(width: 16),
             
             // Current value
             Container(
-              width: 80,
-              height: 80,
+              width: 60,
+              height: 60,
               decoration: BoxDecoration(
                 color: Colors.blue.shade100,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.blue, width: 2),
               ),
               child: Center(
                 child: Text(
                   value.toString(),
                   style: const TextStyle(
-                    fontSize: 36,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: Colors.blue,
                   ),
@@ -329,18 +321,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             
-            const SizedBox(width: 20),
+            const SizedBox(width: 16),
             
             // Plus button
             IconButton(
               onPressed: value < max ? () => onChanged(value + 1) : null,
               icon: const Icon(Icons.add_circle),
-              iconSize: 48,
+              iconSize: 40,
               color: value < max ? Colors.blue : Colors.grey,
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Center(
           child: Text(
             'Range: $min - $max',
