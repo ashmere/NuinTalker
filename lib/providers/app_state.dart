@@ -34,6 +34,7 @@ class AppState extends ChangeNotifier {
   // Camera
   CameraController? _cameraController;
   bool _isProcessing = false;
+  int _frameCounter = 0; // For frame skipping to save battery
   
   // Debug state
   bool _faceDetected = false;
@@ -96,7 +97,7 @@ class AppState extends ChangeNotifier {
 
       _cameraController = CameraController(
         frontCamera,
-        ResolutionPreset.medium, // Medium resolution for better face detection
+        ResolutionPreset.low, // Low resolution (320x240) - saves battery
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.yuv420, // YUV420 (NV21 on Android)
       );
@@ -130,6 +131,13 @@ class AppState extends ChangeNotifier {
   /// Processes camera images for face detection
   Future<void> _processCameraImage(CameraImage image) async {
     if (_isProcessing) return;
+    
+    // Frame skipping: only process every 2nd frame to save battery (~15 FPS instead of ~30 FPS)
+    _frameCounter++;
+    if (_frameCounter % 2 != 0) {
+      return; // Skip this frame
+    }
+    
     _isProcessing = true;
 
     try {

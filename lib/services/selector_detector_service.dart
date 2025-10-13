@@ -5,7 +5,6 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 class SelectorDetectorService {
   // Configuration
   static const double _blinkThreshold = 0.15; // Eye open probability threshold for blink
-  static const double _mouthOpenThreshold = 0.4; // Lower threshold for mouth opening detection (via smiling)
   static const Duration _debounceDuration = Duration(milliseconds: 500);
 
   // State
@@ -49,19 +48,21 @@ class SelectorDetectorService {
     }
   }
   
-  /// Detects mouth opening using available mouth landmarks
+  /// Detects mouth opening using mouth landmarks only (no smiling detection)
   void _detectMouthOpening(Face face) {
-    // ML Kit provides limited landmarks. Try using bottomMouth if available
-    // Available landmarks: leftEye, rightEye, noseBase, leftCheek, rightCheek, 
-    // leftMouth, rightMouth, bottomMouth (maybe)
+    // ML Kit provides limited landmarks: bottomMouth, leftMouth, rightMouth
     final bottomMouth = face.landmarks[FaceLandmarkType.bottomMouth];
     final leftMouth = face.landmarks[FaceLandmarkType.leftMouth];
     final rightMouth = face.landmarks[FaceLandmarkType.rightMouth];
     
     // Need at least bottom and one side to calculate opening
     if (bottomMouth == null || (leftMouth == null && rightMouth == null)) {
-      // Fallback to smiling probability if landmarks not available
-      _detectMouthOpeningFromSmiling(face);
+      // No landmarks available - cannot detect mouth opening
+      // Reset state if mouth was previously open
+      if (_isMouthOpen) {
+        _isMouthOpen = false;
+        _mouthOpenStartTime = null;
+      }
       return;
     }
     
@@ -101,40 +102,6 @@ class SelectorDetectorService {
       }
     }
     else if (mouthOpenRatio < openThreshold && _isMouthOpen) {
-      // Check if mouth was open long enough to be intentional
-      if (_mouthOpenStartTime != null) {
-        final openDuration = now.difference(_mouthOpenStartTime!);
-        if (openDuration >= minOpenDuration) {
-          print('🟢 Mouth CLOSED - triggering selection! (open for ${openDuration.inMilliseconds}ms)');
-          _onGestureDetected(GestureType.mouth);
-        } else {
-          print('⚪ Mouth closed too quickly (${openDuration.inMilliseconds}ms) - ignoring');
-        }
-      }
-      _isMouthOpen = false;
-      _mouthOpenStartTime = null;
-    }
-  }
-  
-  /// Fallback: detect mouth opening from smiling probability
-  void _detectMouthOpeningFromSmiling(Face face) {
-    final smilingProb = face.smilingProbability;
-    if (smilingProb == null) return;
-    
-    // Higher threshold and duration requirement for smiling detection too
-    const double openThreshold = 0.5;
-    const Duration minOpenDuration = Duration(milliseconds: 300);
-    
-    final now = DateTime.now();
-    
-    if (smilingProb > openThreshold) {
-      if (!_isMouthOpen) {
-        _isMouthOpen = true;
-        _mouthOpenStartTime = now;
-        print('🔴 Mouth OPENED via smiling (${smilingProb.toStringAsFixed(2)})');
-      }
-    }
-    else if (smilingProb <= openThreshold && _isMouthOpen) {
       // Check if mouth was open long enough to be intentional
       if (_mouthOpenStartTime != null) {
         final openDuration = now.difference(_mouthOpenStartTime!);
