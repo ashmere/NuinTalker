@@ -30,6 +30,11 @@ class AppState extends ChangeNotifier {
   CameraController? _cameraController;
   bool _isProcessing = false;
   
+  // Debug state
+  bool _faceDetected = false;
+  bool _blinkDetected = false;
+  DateTime? _lastBlinkTime;
+  
   // Subscriptions
   StreamSubscription<BlinkEvent>? _blinkSubscription;
 
@@ -40,6 +45,8 @@ class AppState extends ChangeNotifier {
   GazePoint? get currentGazePoint => _currentGazePoint;
   bool get canGoBack => _navigationStack.isNotEmpty;
   CameraController? get cameraController => _cameraController;
+  bool get faceDetected => _faceDetected;
+  bool get blinkDetected => _blinkDetected;
 
   /// Initializes the app state
   Future<void> initialize() async {
@@ -98,6 +105,7 @@ class AppState extends ChangeNotifier {
       final faces = await _eyeTracker.detectFaces(inputImage);
       
       if (faces.isNotEmpty) {
+        _faceDetected = true;
         final face = faces.first; // Use first face
         
         // Process for blink detection
@@ -113,6 +121,13 @@ class AppState extends ChangeNotifier {
         );
         
         notifyListeners();
+      } else {
+        // No face detected
+        if (_faceDetected) {
+          _faceDetected = false;
+          _currentGazePoint = null;
+          notifyListeners();
+        }
       }
     } catch (e) {
       debugPrint('Error processing camera image: $e');
@@ -151,13 +166,21 @@ class AppState extends ChangeNotifier {
 
   /// Handles blink detection
   void _onBlinkDetected(BlinkEvent event) {
-    // TODO: Determine which item is currently being gazed at
-    // and select it
-    
     debugPrint('Blink detected at ${event.timestamp}');
     
-    // For now, we'll need to implement proper hit testing
-    // based on the current gaze point and item positions
+    // Set blink indicator
+    _blinkDetected = true;
+    _lastBlinkTime = DateTime.now();
+    notifyListeners();
+    
+    // Reset blink indicator after 300ms
+    Future.delayed(const Duration(milliseconds: 300), () {
+      _blinkDetected = false;
+      notifyListeners();
+    });
+    
+    // TODO: Determine which item is currently being gazed at
+    // and select it based on the current gaze point and item positions
   }
 
   /// Selects an AAC item
