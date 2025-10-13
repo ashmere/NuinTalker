@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import '../models/aac_config.dart';
+import '../models/aac_item.dart';
 import '../widgets/aac_grid.dart';
 import '../widgets/sentence_builder.dart';
 import '../widgets/debug_overlay.dart';
@@ -286,7 +287,7 @@ class _MainScreenState extends State<MainScreen> {
   }
   
   /// Limits items to fit the configured grid size
-  List<dynamic> _getLimitedItems(AppState appState) {
+  List<AACItem> _getLimitedItems(AppState appState) {
     final maxItems = appState.gridColumns * appState.gridRows;
     if (appState.currentItems.length <= maxItems) {
       return appState.currentItems;
