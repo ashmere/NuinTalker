@@ -48,30 +48,57 @@ class BlinkDetectorService {
     }
   }
   
-  /// Detects mouth opening from smiling probability (proxy for mouth open)
+  /// Detects mouth opening using mouth landmarks (vertical distance)
   void _detectMouthOpening(Face face) {
-    final smilingProb = face.smilingProbability;
+    // Get mouth landmarks
+    final mouthBottom = face.landmarks[FaceLandmarkType.mouthBottom];
+    final mouthLeft = face.landmarks[FaceLandmarkType.mouthLeft];
+    final mouthRight = face.landmarks[FaceLandmarkType.mouthRight];
     
-    if (smilingProb == null) {
+    // Need at least mouth bottom and one side to calculate opening
+    if (mouthBottom == null || (mouthLeft == null && mouthRight == null)) {
       return;
     }
     
-    // Debug logging - enabled to help diagnose mouth detection
-    if (smilingProb > 0.3) { // Only log when there's some facial expression
-      print('Smiling probability: ${smilingProb.toStringAsFixed(2)}, isMouthOpen: $_isMouthOpen, threshold: $_mouthOpenThreshold');
+    // Calculate vertical mouth opening
+    // Use the average y position of left and right corners as top reference
+    double topY;
+    if (mouthLeft != null && mouthRight != null) {
+      topY = (mouthLeft.position.y + mouthRight.position.y) / 2;
+    } else if (mouthLeft != null) {
+      topY = mouthLeft.position.y;
+    } else {
+      topY = mouthRight!.position.y;
     }
     
-    // Smiling probability > threshold suggests mouth opening
-    // (not perfect but ML Kit doesn't expose mouth open directly)
-    if (smilingProb > _mouthOpenThreshold && !_isMouthOpen) {
+    final bottomY = mouthBottom.position.y;
+    final mouthHeight = (bottomY - topY).abs();
+    
+    // Get face height for normalization
+    final boundingBox = face.boundingBox;
+    final faceHeight = boundingBox.height;
+    
+    // Normalized mouth opening ratio
+    final mouthOpenRatio = mouthHeight / faceHeight;
+    
+    // Debug logging
+    if (mouthOpenRatio > 0.03) { // Only log when there's some opening
+      print('Mouth open ratio: ${mouthOpenRatio.toStringAsFixed(3)}, isMouthOpen: $_isMouthOpen, threshold: ${_mouthOpenThreshold.toStringAsFixed(2)}');
+    }
+    
+    // Detect mouth opening (ratio increases above threshold)
+    // Typical values: closed ~0.02-0.04, open ~0.08-0.15
+    const double openThreshold = 0.06; // Mouth considered open
+    
+    if (mouthOpenRatio > openThreshold && !_isMouthOpen) {
       _isMouthOpen = true;
-      print('Mouth opening detected (smiling: ${smilingProb.toStringAsFixed(2)})');
+      print('🔴 Mouth OPENED (ratio: ${mouthOpenRatio.toStringAsFixed(3)})');
     }
     
-    // Detect mouth closure after being open
-    else if (smilingProb <= _mouthOpenThreshold && _isMouthOpen) {
+    // Detect mouth closing (ratio drops back down)
+    else if (mouthOpenRatio < openThreshold && _isMouthOpen) {
       _isMouthOpen = false;
-      print('Mouth closing detected - triggering selection');
+      print('🟢 Mouth CLOSED - triggering selection!');
       _onGestureDetected(GestureType.mouth);
     }
   }
