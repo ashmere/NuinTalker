@@ -24,7 +24,7 @@ class AppState extends ChangeNotifier {
   List<AACItem> _currentItems = [];
   final List<AACItem> _selectedItems = [];
   GazePoint? _currentGazePoint;
-  List<AACItem> _navigationStack = [];
+  final List<List<AACItem>> _navigationStack = []; // Stack of item lists for navigation
   
   // Camera
   CameraController? _cameraController;
@@ -39,6 +39,7 @@ class AppState extends ChangeNotifier {
   AACItem? _hoveredItem;
   DateTime? _hoverStartTime;
   static const Duration _hoverDuration = Duration(milliseconds: 500);
+  static const Duration _blinkCooldown = Duration(milliseconds: 1500); // 1.5 seconds between intentional blinks
   
   // Subscriptions
   StreamSubscription<BlinkEvent>? _blinkSubscription;
@@ -236,11 +237,20 @@ class AppState extends ChangeNotifier {
 
   /// Handles blink detection
   void _onBlinkDetected(BlinkEvent event) {
-    debugPrint('Blink detected at ${event.timestamp}');
+    final now = DateTime.now();
+    
+    // Check if enough time has passed since last blink (ignore natural blinks)
+    if (_lastBlinkTime != null && 
+        now.difference(_lastBlinkTime!) < _blinkCooldown) {
+      debugPrint('Blink ignored - too soon after last blink (${now.difference(_lastBlinkTime!).inMilliseconds}ms)');
+      return;
+    }
+    
+    debugPrint('Intentional blink detected at ${event.timestamp}');
     
     // Set blink indicator
     _blinkDetected = true;
-    _lastBlinkTime = DateTime.now();
+    _lastBlinkTime = now;
     notifyListeners();
     
     // Reset blink indicator after 300ms
@@ -274,8 +284,9 @@ class AppState extends ChangeNotifier {
   Future<void> selectItem(AACItem item) async {
     // If it's a category, navigate into it
     if (item.type == AACItemType.category) {
-      _navigationStack.add(_currentItems as AACItem);
-      _currentItems = item.children;
+      debugPrint('Navigating into category: ${item.text}');
+      _navigationStack.add(_currentItems); // Save current list
+      _currentItems = item.children; // Navigate to children
       notifyListeners();
       return;
     }
@@ -292,8 +303,8 @@ class AppState extends ChangeNotifier {
   /// Goes back in navigation
   void goBack() {
     if (_navigationStack.isNotEmpty) {
-      final previous = _navigationStack.removeLast();
-      // Restore previous items (would need proper implementation)
+      debugPrint('Going back in navigation');
+      _currentItems = _navigationStack.removeLast(); // Restore previous list
       notifyListeners();
     }
   }
