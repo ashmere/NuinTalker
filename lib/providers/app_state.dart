@@ -51,7 +51,12 @@ class AppState extends ChangeNotifier {
   // Display options
   bool _showCameraPreview = false; // Default off
   bool _showGazeCursor = true; // Default on for debugging
+  bool _showStatusIndicator = false; // Default off (no face/ready status)
   double _eyeTrackingSensitivity = 2.0; // Default sensitivity (0.5 to 5.0)
+  
+  // Camera settings
+  ResolutionPreset _cameraResolution = ResolutionPreset.low; // Default: low (320x240) for battery
+  int _cameraFrameSkip = 2; // Process every Nth frame (2 = every 2nd frame = ~15 FPS)
   
   // Gaze tracking for item selection
   AACItem? _hoveredItem;
@@ -76,7 +81,10 @@ class AppState extends ChangeNotifier {
   int get gridRows => _gridRows;
   bool get showCameraPreview => _showCameraPreview;
   bool get showGazeCursor => _showGazeCursor;
+  bool get showStatusIndicator => _showStatusIndicator;
   double get eyeTrackingSensitivity => _eyeTrackingSensitivity;
+  ResolutionPreset get cameraResolution => _cameraResolution;
+  int get cameraFrameSkip => _cameraFrameSkip;
 
   /// Initializes the app state
   Future<void> initialize() async {
@@ -105,7 +113,7 @@ class AppState extends ChangeNotifier {
 
       _cameraController = CameraController(
         frontCamera,
-        ResolutionPreset.low, // Low resolution (320x240) - saves battery
+        _cameraResolution, // Configurable resolution
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.yuv420, // YUV420 (NV21 on Android)
       );
@@ -140,9 +148,9 @@ class AppState extends ChangeNotifier {
   Future<void> _processCameraImage(CameraImage image) async {
     if (_isProcessing) return;
     
-    // Frame skipping: only process every 2nd frame to save battery (~15 FPS instead of ~30 FPS)
+    // Frame skipping: only process every Nth frame to save battery (configurable)
     _frameCounter++;
-    if (_frameCounter % 2 != 0) {
+    if (_frameCounter % _cameraFrameSkip != 0) {
       return; // Skip this frame
     }
     
@@ -428,7 +436,7 @@ class AppState extends ChangeNotifier {
   }
   
   /// Updates grid layout and display settings
-  void updateGridSettings(int columns, int rows, bool showCameraPreview, bool showGazeCursor, double sensitivity) {
+  void updateGridSettings(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset cameraResolution, int frameSkip) {
     // Validate inputs
     if (columns < 2 || columns > 6 || rows < 2 || rows > 8) {
       debugPrint('Invalid grid settings: columns=$columns, rows=$rows');
@@ -440,12 +448,31 @@ class AppState extends ChangeNotifier {
       return;
     }
     
+    if (frameSkip < 1 || frameSkip > 5) {
+      debugPrint('Invalid frame skip: $frameSkip (must be 1-5)');
+      return;
+    }
+    
     _gridColumns = columns;
     _gridRows = rows;
     _showCameraPreview = showCameraPreview;
     _showGazeCursor = showGazeCursor;
+    _showStatusIndicator = showStatusIndicator;
     _eyeTrackingSensitivity = sensitivity;
-    debugPrint('Settings updated: ${columns}x$rows cards, preview=$showCameraPreview, cursor=$showGazeCursor, sensitivity=$sensitivity');
+    
+    // Check if camera settings changed - need to reinitialize camera
+    bool cameraSettingsChanged = (_cameraResolution != cameraResolution || _cameraFrameSkip != frameSkip);
+    _cameraResolution = cameraResolution;
+    _cameraFrameSkip = frameSkip;
+    
+    debugPrint('Settings updated: ${columns}x$rows cards, preview=$showCameraPreview, cursor=$showGazeCursor, status=$showStatusIndicator, sensitivity=$sensitivity, resolution=$cameraResolution, frameSkip=$frameSkip');
+    
+    // Reinitialize camera if settings changed
+    if (cameraSettingsChanged && _cameraController != null) {
+      debugPrint('Camera settings changed - reinitializing camera');
+      initializeCamera();
+    }
+    
     notifyListeners();
   }
 

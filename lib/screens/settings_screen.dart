@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'package:camera/camera.dart';
+
 /// Settings screen for configuring grid layout and display options
 class SettingsScreen extends StatefulWidget {
   final int currentColumns;
   final int currentRows;
   final bool showCameraPreview;
   final bool showGazeCursor;
+  final bool showStatusIndicator;
   final double eyeTrackingSensitivity;
-  final Function(int columns, int rows, bool showCameraPreview, bool showGazeCursor, double sensitivity) onSave;
+  final ResolutionPreset cameraResolution;
+  final int cameraFrameSkip;
+  final Function(int columns, int rows, bool showCameraPreview, bool showGazeCursor, bool showStatusIndicator, double sensitivity, ResolutionPreset resolution, int frameSkip) onSave;
 
   const SettingsScreen({
     super.key,
@@ -15,7 +20,10 @@ class SettingsScreen extends StatefulWidget {
     required this.currentRows,
     required this.showCameraPreview,
     required this.showGazeCursor,
+    required this.showStatusIndicator,
     required this.eyeTrackingSensitivity,
+    required this.cameraResolution,
+    required this.cameraFrameSkip,
     required this.onSave,
   });
 
@@ -28,7 +36,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late int _rows;
   late bool _showCameraPreview;
   late bool _showGazeCursor;
+  late bool _showStatusIndicator;
   late double _sensitivity;
+  late ResolutionPreset _cameraResolution;
+  late int _frameSkip;
 
   @override
   void initState() {
@@ -37,7 +48,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _rows = widget.currentRows;
     _showCameraPreview = widget.showCameraPreview;
     _showGazeCursor = widget.showGazeCursor;
+    _showStatusIndicator = widget.showStatusIndicator;
     _sensitivity = widget.eyeTrackingSensitivity;
+    _cameraResolution = widget.cameraResolution;
+    _frameSkip = widget.cameraFrameSkip;
   }
 
   @override
@@ -140,6 +154,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.visibility,
             ),
             
+            const SizedBox(height: 12),
+            
+            // Status indicator toggle
+            _buildToggleOption(
+              label: 'Show Status Indicator',
+              description: 'Display "No face" / "Ready" status card',
+              value: _showStatusIndicator,
+              onChanged: (value) => setState(() => _showStatusIndicator = value),
+              icon: Icons.info_outline,
+            ),
+            
             const SizedBox(height: 24),
             
             // Eye tracking sensitivity section
@@ -233,12 +258,157 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             
+            const SizedBox(height: 24),
+            
+            // Camera settings section
+            Text(
+              'Camera Settings',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue.shade900,
+              ),
+            ),
+            const SizedBox(height: 12),
+            
+            // Camera resolution selector
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Resolution:',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButton<ResolutionPreset>(
+                    value: _cameraResolution,
+                    isExpanded: true,
+                    items: const [
+                      DropdownMenuItem(
+                        value: ResolutionPreset.low,
+                        child: Text('Low (320x240) - Best battery'),
+                      ),
+                      DropdownMenuItem(
+                        value: ResolutionPreset.medium,
+                        child: Text('Medium (720x480) - Balanced'),
+                      ),
+                      DropdownMenuItem(
+                        value: ResolutionPreset.high,
+                        child: Text('High (1280x720) - More accuracy'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _cameraResolution = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Lower resolution saves battery and processes faster',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            const SizedBox(height: 12),
+            
+            // Frame skip/FPS selector
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Processing Rate:',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '~${(30 / _frameSkip).round()} FPS',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButton<int>(
+                    value: _frameSkip,
+                    isExpanded: true,
+                    items: const [
+                      DropdownMenuItem(
+                        value: 1,
+                        child: Text('Every frame (~30 FPS) - Fastest'),
+                      ),
+                      DropdownMenuItem(
+                        value: 2,
+                        child: Text('Every 2nd frame (~15 FPS) - Balanced'),
+                      ),
+                      DropdownMenuItem(
+                        value: 3,
+                        child: Text('Every 3rd frame (~10 FPS) - Battery saver'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _frameSkip = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Lower FPS saves battery. 15 FPS is still smooth for eye tracking',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
             const SizedBox(height: 32),
             
             // Save button
             ElevatedButton(
               onPressed: () {
-                widget.onSave(_columns, _rows, _showCameraPreview, _showGazeCursor, _sensitivity);
+                widget.onSave(_columns, _rows, _showCameraPreview, _showGazeCursor, _showStatusIndicator, _sensitivity, _cameraResolution, _frameSkip);
                 Navigator.of(context).pop();
               },
               style: ElevatedButton.styleFrom(

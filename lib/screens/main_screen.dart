@@ -50,13 +50,16 @@ class _MainScreenState extends State<MainScreen> {
                     const double actionButtonsHeight = 60.0; // Speak/Clear/Selector buttons
                     const double sentenceBuilderHeight = 80.0; // Sentence box
                     const double bottomBarHeight = 56.0; // App title/home/settings
-                    const double cameraPreviewHeight = 80.0; // Camera preview (if shown)
-                    const double padding = 24.0; // Total padding
+                    const double cameraPreviewHeight = 96.0; // Camera preview + padding (if shown)
+                    const double statusIndicatorHeight = 96.0; // Status indicator + padding (if shown)
+                    const double padding = 36.0; // Total padding (adjusted)
                     
                     // Calculate total height used by fixed elements
                     double fixedHeight = actionButtonsHeight + sentenceBuilderHeight + bottomBarHeight + padding;
                     if (appState.showCameraPreview) {
                       fixedHeight += cameraPreviewHeight;
+                    } else if (appState.showStatusIndicator) {
+                      fixedHeight += statusIndicatorHeight;
                     }
                     
                     // Available height for grid
@@ -76,7 +79,7 @@ class _MainScreenState extends State<MainScreen> {
                           ),
                         ),
 
-                    // Bottom section with camera and status (controlled by settings)
+                    // Camera preview section (controlled by settings)
                     if (appState.showCameraPreview)
                       Container(
                         padding: const EdgeInsets.all(8.0),
@@ -106,6 +109,27 @@ class _MainScreenState extends State<MainScreen> {
                               gazePoint: appState.currentGazePoint,
                             ),
                           ],
+                        ),
+                      ),
+                    
+                    // Status indicator section (when camera not shown)
+                    if (!appState.showCameraPreview && appState.showStatusIndicator)
+                      Container(
+                        padding: const EdgeInsets.all(8.0),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.15),
+                              blurRadius: 8,
+                              offset: const Offset(0, -2),
+                            ),
+                          ],
+                        ),
+                        child: StatusIndicator(
+                          faceDetected: appState.faceDetected,
+                          blinkDetected: appState.blinkDetected,
+                          gazePoint: appState.currentGazePoint,
                         ),
                       ),
                     
@@ -322,9 +346,12 @@ class _MainScreenState extends State<MainScreen> {
           currentRows: appState.gridRows,
           showCameraPreview: appState.showCameraPreview,
           showGazeCursor: appState.showGazeCursor,
+          showStatusIndicator: appState.showStatusIndicator,
           eyeTrackingSensitivity: appState.eyeTrackingSensitivity,
-          onSave: (columns, rows, showCameraPreview, showGazeCursor, sensitivity) {
-            appState.updateGridSettings(columns, rows, showCameraPreview, showGazeCursor, sensitivity);
+          cameraResolution: appState.cameraResolution,
+          cameraFrameSkip: appState.cameraFrameSkip,
+          onSave: (columns, rows, showCameraPreview, showGazeCursor, showStatusIndicator, sensitivity, resolution, frameSkip) {
+            appState.updateGridSettings(columns, rows, showCameraPreview, showGazeCursor, showStatusIndicator, sensitivity, resolution, frameSkip);
           },
         ),
       ),
