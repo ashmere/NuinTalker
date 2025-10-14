@@ -89,6 +89,7 @@ flutter:
   assets:
     - assets/config/
     - assets/icon/
+    - assets/images/
 
 # App icon configuration
 flutter_launcher_icons:
@@ -96,8 +97,8 @@ flutter_launcher_icons:
   ios: false
   image_path: "assets/icon/app_icon.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#2E7D32"  # Forest green for ash tree
-  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_background: "#2C5F6F"  # Teal background from logo
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
