@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/aac_item.dart';
 import '../models/gaze_point.dart';
@@ -32,6 +33,7 @@ class _AACGridState extends State<AACGrid> {
   DateTime? _candidateStartTime;
   final GlobalKey _gridKey = GlobalKey();
   static const Duration _minDwellTime = Duration(milliseconds: 250); // Faster hover detection to follow cursor better
+  Timer? _progressTimer; // Timer for smooth progress animation
 
   @override
   void didUpdateWidget(AACGrid oldWidget) {
@@ -47,6 +49,8 @@ class _AACGridState extends State<AACGrid> {
   void _checkGazeOnItems() {
     if (widget.currentGazePoint == null) {
       if (_hoveredItemId != null) {
+        _progressTimer?.cancel();
+        _progressTimer = null;
         setState(() {
           _hoveredItemId = null;
           _hoverStartTime = null;
@@ -75,6 +79,8 @@ class _AACGridState extends State<AACGrid> {
     if (relativeX < 0 || relativeX > gridSize.width ||
         relativeY < 0 || relativeY > gridSize.height) {
       if (_hoveredItemId != null) {
+        _progressTimer?.cancel();
+        _progressTimer = null;
         setState(() {
           _hoveredItemId = null;
           _hoverStartTime = null;
@@ -101,6 +107,8 @@ class _AACGridState extends State<AACGrid> {
     
     if (adjustedX < 0 || adjustedY < 0) {
       if (_hoveredItemId != null) {
+        _progressTimer?.cancel();
+        _progressTimer = null;
         setState(() {
           _hoveredItemId = null;
           _hoverStartTime = null;
@@ -133,6 +141,18 @@ class _AACGridState extends State<AACGrid> {
               _candidateStartTime = null;
             });
             widget.onItemHovered?.call(item);
+            
+            // Start progress timer for smooth animation (60 FPS)
+            _progressTimer?.cancel();
+            _progressTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+              if (mounted) {
+                setState(() {
+                  // Just trigger rebuild to update progress
+                });
+              } else {
+                timer.cancel();
+              }
+            });
           }
           // Otherwise, keep waiting for dwell time
         } else {
@@ -153,6 +173,8 @@ class _AACGridState extends State<AACGrid> {
     } else {
       // Looking away from grid or in spacing
       if (_hoveredItemId != null || _candidateItemId != null) {
+        _progressTimer?.cancel();
+        _progressTimer = null;
         setState(() {
           _hoveredItemId = null;
           _hoverStartTime = null;
@@ -163,6 +185,12 @@ class _AACGridState extends State<AACGrid> {
       }
     }
   }
+  
+  @override
+  void dispose() {
+    _progressTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,21 +199,19 @@ class _AACGridState extends State<AACGrid> {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Calculate card dimensions based on available space
-        const double padding = 20.0;
-        const double spacing = 20.0;
+        const double padding = 16.0;
+        const double spacing = 12.0;
         
-        // Available space after padding
+        // Calculate uniform aspect ratio based on available space
+        // This ensures all cards are exactly the same size
         final availableWidth = constraints.maxWidth - (padding * 2);
         final availableHeight = constraints.maxHeight - (padding * 2);
         
-        // Calculate card dimensions
         final cardWidth = (availableWidth - (spacing * (widget.columns - 1))) / widget.columns;
         final cardHeight = (availableHeight - (spacing * (rows - 1))) / rows;
         
-        // Use the smaller dimension to maintain reasonable aspect ratio
-        // But ensure cards fit within their allocated space
-        final effectiveCardHeight = cardHeight.clamp(80.0, 200.0);
-        final childAspectRatio = cardWidth / effectiveCardHeight;
+        // Use actual calculated aspect ratio (no clamping = uniform cards)
+        final childAspectRatio = cardWidth / cardHeight;
         
         return GridView.builder(
           key: _gridKey,
@@ -202,10 +228,18 @@ class _AACGridState extends State<AACGrid> {
       itemBuilder: (context, index) {
         final item = widget.items[index];
         final isHovered = _hoveredItemId == item.id;
+        
+        // Calculate dwell progress for this item (0.0 to 1.0)
+        double? dwellProgress;
+        if (isHovered && _hoverStartTime != null) {
+          final elapsed = DateTime.now().difference(_hoverStartTime!);
+          dwellProgress = (elapsed.inMilliseconds / widget.dwellTime.inMilliseconds).clamp(0.0, 1.0);
+        }
 
         return AACGridItem(
           item: item,
           isHighlighted: isHovered,
+          dwellProgress: dwellProgress,
           onTap: () => widget.onItemSelected(item),
         );
       },
@@ -220,12 +254,14 @@ class AACGridItem extends StatelessWidget {
   final AACItem item;
   final bool isHighlighted;
   final VoidCallback onTap;
+  final double? dwellProgress; // 0.0 to 1.0, null if not dwelling
 
   const AACGridItem({
     super.key,
     required this.item,
     required this.isHighlighted,
     required this.onTap,
+    this.dwellProgress,
   });
 
   Color _getItemColor() {
@@ -258,25 +294,27 @@ class AACGridItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          color: isHighlighted ? _getBorderColor() : _getItemColor(),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: _getBorderColor(),
-            width: isHighlighted ? 4 : 2,
-          ),
-          boxShadow: isHighlighted
-              ? [
-                  BoxShadow(
-                    color: _getBorderColor().withValues(alpha: 0.5),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                  ),
-                ]
-              : [],
-        ),
+      child: Stack(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            decoration: BoxDecoration(
+              color: isHighlighted ? _getBorderColor() : _getItemColor(),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: _getBorderColor(),
+                width: isHighlighted ? 4 : 2,
+              ),
+              boxShadow: isHighlighted
+                  ? [
+                      BoxShadow(
+                        color: _getBorderColor().withValues(alpha: 0.5),
+                        blurRadius: 12,
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : [],
+            ),
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Column(
@@ -317,6 +355,24 @@ class AACGridItem extends StatelessWidget {
             ],
           ),
         ),
+          ),
+          
+          // Dwell progress indicator
+          if (dwellProgress != null && dwellProgress! > 0.0)
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.all(4.0),
+                child: CircularProgressIndicator(
+                  value: dwellProgress,
+                  strokeWidth: 6,
+                  backgroundColor: Colors.white.withOpacity(0.3),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    _getBorderColor(),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

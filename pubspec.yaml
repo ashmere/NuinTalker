@@ -38,8 +38,8 @@ dependencies:
   # Camera access for eye tracking
   camera: ^0.11.0+2
   
-  # ML Kit for offline face detection and eye tracking
-  google_mlkit_face_detection: ^0.13.0
+  # Platform channels for native MediaPipe integration (removed ML Kit wrapper)
+  # google_mlkit_face_mesh_detection: ^0.4.1
   
   # Text-to-speech for speaking words and phrases
   flutter_tts: ^4.2.3
@@ -55,6 +55,12 @@ dependencies:
   
   # Keep screen awake during use
   wakelock_plus: ^1.2.8
+  
+  # File system access for logging
+  path_provider: ^2.1.5
+  
+  # Share logs via system share dialog
+  share_plus: ^10.1.3
 
 dev_dependencies:
   flutter_test:

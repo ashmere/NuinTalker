@@ -3,8 +3,8 @@ layout: "grid"
 columns: 2
 show_camera_preview: false
 show_gaze_cursor: true
-selection_method: "blink"  # "blink" or "mouth" - how user selects items
-movement_method: "eye"  # "eye" or "head" - how user moves cursor
+selection_method: "dwell"  # DEFAULT: "dwell" for toddler-level users (also: "blink", "mouth")
+movement_method: "eye"  # DEFAULT: "eye" tracking (also: "head")
 items:
   # MAIN SCREEN - Maximum 10 items for easy selection
   # Only the most essential core vocabulary

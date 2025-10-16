@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'movement_tracker_service.dart'; // For FaceMesh
 
-/// Service for detecting selection gestures (blinks and mouth opening) from face tracking data
+/// Service for detecting selection gestures (blinks and mouth opening) from Face Mesh data
 class SelectorDetectorService {
   // Configuration
-  static const double _blinkThreshold = 0.15; // Eye open probability threshold for blink
+  static const double _blinkThreshold = 0.20; // Eye aspect ratio threshold for blink
   static const Duration _debounceDuration = Duration(milliseconds: 500);
 
   // State
@@ -18,102 +18,116 @@ class SelectorDetectorService {
   /// Stream of selection gesture events (blink/mouth)
   Stream<SelectorEvent> get selectorStream => _selectorController.stream;
 
-  /// Processes face data to detect blinks and mouth opening
-  void processEyeData(Face face) {
-    _detectBlink(face);
-    _detectMouthOpening(face);
+  /// Processes Face Mesh data to detect blinks and mouth opening
+  void processEyeData(FaceMesh mesh) {
+    _detectBlink(mesh);
+    _detectMouthOpening(mesh);
   }
   
-  /// Detects blinks from eye open probabilities
-  void _detectBlink(Face face) {
-    final leftEyeOpen = face.leftEyeOpenProbability;
-    final rightEyeOpen = face.rightEyeOpenProbability;
-
-    if (leftEyeOpen == null || rightEyeOpen == null) {
-      return;
-    }
-
-    // Average of both eyes
-    final avgEyeOpen = (leftEyeOpen + rightEyeOpen) / 2;
-
-    // Detect blink (eyes closed)
-    if (avgEyeOpen < _blinkThreshold && !_isBlinking) {
-      _isBlinking = true;
-    }
+  /// Detects blinks from eye landmark positions (Eye Aspect Ratio)
+  void _detectBlink(FaceMesh mesh) {
+    final points = mesh.landmarks;
+    if (points.isEmpty) return;
     
-    // Detect blink completion (eyes opened after being closed)
-    else if (avgEyeOpen >= _blinkThreshold && _isBlinking) {
-      _isBlinking = false;
-      _onGestureDetected(GestureType.blink);
+    try {
+      // Calculate Eye Aspect Ratio (EAR) for both eyes
+      // Left eye indices: top 159, bottom 145, left 33, right 133
+      final leftTop = points[159];
+      final leftBottom = points[145];
+      final leftLeft = points[33];
+      final leftRight = points[133];
+      
+      final leftVertical = (leftTop['y']! - leftBottom['y']!).abs();
+      final leftHorizontal = (leftRight['x']! - leftLeft['x']!).abs();
+      final leftEAR = leftHorizontal > 0 ? leftVertical / leftHorizontal : 0.0;
+      
+      // Right eye indices: top 386, bottom 374, left 362, right 263
+      final rightTop = points[386];
+      final rightBottom = points[374];
+      final rightLeft = points[362];
+      final rightRight = points[263];
+      
+      final rightVertical = (rightTop['y']! - rightBottom['y']!).abs();
+      final rightHorizontal = (rightRight['x']! - rightLeft['x']!).abs();
+      final rightEAR = rightHorizontal > 0 ? rightVertical / rightHorizontal : 0.0;
+      
+      // Average both eyes
+      final avgEAR = (leftEAR + rightEAR) / 2;
+      
+      // Detect blink (eyes closed = low EAR)
+      if (avgEAR < _blinkThreshold && !_isBlinking) {
+        _isBlinking = true;
+        print('👁️ BLINK START (EAR: ${avgEAR.toStringAsFixed(3)})');
+      }
+      // Detect blink completion (eyes opened = high EAR)
+      else if (avgEAR >= _blinkThreshold && _isBlinking) {
+        _isBlinking = false;
+        print('👁️ BLINK END - Selection triggered!');
+        _onGestureDetected(GestureType.blink);
+      }
+    } catch (e) {
+      print('⚠️ Error detecting blink: $e');
     }
   }
   
-  /// Detects mouth opening using mouth landmarks only (no smiling detection)
-  void _detectMouthOpening(Face face) {
-    // ML Kit provides limited landmarks: bottomMouth, leftMouth, rightMouth
-    final bottomMouth = face.landmarks[FaceLandmarkType.bottomMouth];
-    final leftMouth = face.landmarks[FaceLandmarkType.leftMouth];
-    final rightMouth = face.landmarks[FaceLandmarkType.rightMouth];
+  /// Detects mouth opening using Face Mesh mouth landmarks
+  void _detectMouthOpening(FaceMesh mesh) {
+    final points = mesh.landmarks;
+    if (points.isEmpty) return;
     
-    // Need at least bottom and one side to calculate opening
-    if (bottomMouth == null || (leftMouth == null && rightMouth == null)) {
-      // No landmarks available - cannot detect mouth opening
-      // Reset state if mouth was previously open
-      if (_isMouthOpen) {
+    try {
+      // MediaPipe mouth landmarks (478-point model)
+      // Upper lip: 13 (center top)
+      // Lower lip: 14 (center bottom)
+      // Left mouth corner: 78
+      // Right mouth corner: 308
+      
+      final upperLip = points[13];
+      final lowerLip = points[14];
+      final leftCorner = points[78];
+      final rightCorner = points[308];
+      
+      // Calculate mouth opening (vertical distance)
+      final mouthHeight = (lowerLip['y']! - upperLip['y']!).abs();
+      
+      // Calculate mouth width for normalization
+      final mouthWidth = (rightCorner['x']! - leftCorner['x']!).abs();
+      
+      if (mouthWidth == 0) return;
+      
+      // Mouth aspect ratio (height/width)
+      // Closed mouth: ~0.1-0.2, Open mouth: ~0.4-0.8
+      final mouthRatio = mouthHeight / mouthWidth;
+      
+      // Detect mouth opening
+      const double openThreshold = 0.35;
+      const Duration minOpenDuration = Duration(milliseconds: 200);
+      
+      final now = DateTime.now();
+      
+      if (mouthRatio > openThreshold) {
+        if (!_isMouthOpen) {
+          _isMouthOpen = true;
+          _mouthOpenStartTime = now;
+          print('🔴 Mouth OPENED (ratio: ${mouthRatio.toStringAsFixed(3)})');
+        }
+      }
+      else if (mouthRatio < openThreshold && _isMouthOpen) {
+        // Mouth closed - check if it was open long enough
+        if (_mouthOpenStartTime != null) {
+          final openDuration = now.difference(_mouthOpenStartTime!);
+          if (openDuration >= minOpenDuration) {
+            print('🟢 Mouth CLOSED - triggering selection! (open for ${openDuration.inMilliseconds}ms)');
+            _onGestureDetected(GestureType.mouth);
+          } else {
+            print('⚪ Mouth closed too quickly (${openDuration.inMilliseconds}ms) - ignoring');
+          }
+        }
         _isMouthOpen = false;
         _mouthOpenStartTime = null;
       }
-      return;
-    }
-    
-    // Calculate vertical mouth opening
-    double topY;
-    if (leftMouth != null && rightMouth != null) {
-      topY = (leftMouth.position.y.toDouble() + rightMouth.position.y.toDouble()) / 2;
-    } else if (leftMouth != null) {
-      topY = leftMouth.position.y.toDouble();
-    } else {
-      topY = rightMouth!.position.y.toDouble();
-    }
-    
-    final bottomY = bottomMouth.position.y.toDouble();
-    final mouthHeight = (bottomY - topY).abs();
-    
-    // Get face height for normalization
-    final boundingBox = face.boundingBox;
-    final faceHeight = boundingBox.height;
-    
-    // Normalized mouth opening ratio
-    final mouthOpenRatio = mouthHeight / faceHeight;
-    
-    // Detect mouth opening (ratio increases above threshold)
-    // Lowered threshold to make detection more sensitive
-    // Typical values: closed ~0.02-0.04, breathing ~0.05-0.07, deliberate open ~0.08-0.15
-    const double openThreshold = 0.07; // Lowered from 0.10 to 0.07
-    const Duration minOpenDuration = Duration(milliseconds: 200); // Reduced from 300ms to 200ms
-    
-    final now = DateTime.now();
-    
-    if (mouthOpenRatio > openThreshold) {
-      if (!_isMouthOpen) {
-        _isMouthOpen = true;
-        _mouthOpenStartTime = now;
-        print('🔴 Mouth OPENED (ratio: ${mouthOpenRatio.toStringAsFixed(3)})');
-      }
-    }
-    else if (mouthOpenRatio < openThreshold && _isMouthOpen) {
-      // Check if mouth was open long enough to be intentional
-      if (_mouthOpenStartTime != null) {
-        final openDuration = now.difference(_mouthOpenStartTime!);
-        if (openDuration >= minOpenDuration) {
-          print('🟢 Mouth CLOSED - triggering selection! (open for ${openDuration.inMilliseconds}ms)');
-          _onGestureDetected(GestureType.mouth);
-        } else {
-          print('⚪ Mouth closed too quickly (${openDuration.inMilliseconds}ms) - ignoring');
-        }
-      }
-      _isMouthOpen = false;
-      _mouthOpenStartTime = null;
+    } catch (e) {
+      print('⚠️ Error detecting mouth opening: $e');
     }
   }
 
@@ -163,4 +177,3 @@ class SelectorEvent {
   @override
   String toString() => 'SelectorEvent(timestamp: $timestamp, gestureType: $gestureType)';
 }
-

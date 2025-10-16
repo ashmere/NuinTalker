@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:camera/camera.dart';
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/aac_config.dart';
 import '../models/aac_item.dart';
@@ -29,7 +28,7 @@ class AppState extends ChangeNotifier {
   
   // Gaze smoothing for better tracking
   final List<GazePoint> _gazeHistory = [];
-  static const int _maxGazeHistory = 6; // Average last 6 points - balance between smooth and responsive
+  static const int _maxGazeHistory = 10; // Increased from 6 to 10 for smoother, less jumpy tracking
   
   // Camera
   CameraController? _cameraController;
@@ -41,11 +40,15 @@ class AppState extends ChangeNotifier {
   bool _blinkDetected = false;
   DateTime? _lastBlinkTime;
   
+  // Face detection buffering (to smooth out intermittent failures)
+  int _consecutiveNoFaceFrames = 0;
+  static const int _maxNoFaceFramesBeforeLost = 10; // Allow 10 failed frames before considering face lost
+  
   // Selection method
-  SelectionMethod _selectionMethod = SelectionMethod.blink;
+  SelectionMethod _selectionMethod = SelectionMethod.dwell; // DEFAULT: Dwell (primary for toddler-level users)
   
   // Movement method
-  MovementMethod _movementMethod = MovementMethod.eye;
+  MovementMethod _movementMethod = MovementMethod.eye; // DEFAULT: Eye tracking (primary method)
   
   // Grid layout configuration
   int _gridColumns = 3; // Default 3 columns
@@ -55,14 +58,14 @@ class AppState extends ChangeNotifier {
   bool _showCameraPreview = false; // Default off
   bool _showGazeCursor = true; // Default on for debugging
   bool _showStatusIndicator = false; // Default off (no face/ready status)
-  double _eyeTrackingSensitivity = 2.0; // Default sensitivity (0.5 to 5.0)
+  double _eyeTrackingSensitivity = 1.0; // Default sensitivity 1.0 (user reports 0.75-1.0 works best)
   
   // Camera settings
-  ResolutionPreset _cameraResolution = ResolutionPreset.low; // Default: low (320x240) for battery
-  int _cameraFrameSkip = 2; // Process every Nth frame (2 = every 2nd frame = ~15 FPS)
+  ResolutionPreset _cameraResolution = ResolutionPreset.high; // 720p for debugging/testing tracking accuracy
+  int _cameraFrameSkip = 1; // Process every frame = ~30 FPS (for testing)
   
   // Dwell selection settings
-  double _dwellTime = 1.0; // Default: 1.0 second (in seconds, 0.25 to 5.0)
+  double _dwellTime = 1.5; // DEFAULT: 1.5 seconds (reduce accidental triggers, in seconds, 0.25 to 5.0)
   
   // Gaze tracking for item selection
   AACItem? _hoveredItem;
@@ -96,6 +99,9 @@ class AppState extends ChangeNotifier {
 
   /// Initializes the app state
   Future<void> initialize() async {
+    // Initialize native MediaPipe first
+    await _movementTracker.initialize();
+    
     // Load configuration
     _currentConfig = await _configLoader.loadFromAsset('assets/config/default.yaml');
     _currentItems = _currentConfig!.items;
@@ -171,26 +177,25 @@ class AppState extends ChangeNotifier {
         debugPrint('Processing camera image: ${image.width}x${image.height}, format: ${image.format.group}');
       }
       
-      final inputImage = _convertCameraImage(image);
-      if (inputImage == null) {
-        _isProcessing = false;
-        return;
-      }
-
-      final faces = await _movementTracker.detectFaces(inputImage);
+      // Detect faces using native MediaPipe (conversion happens in native code)
+      final meshes = await _movementTracker.detectFaces(image);
       
-      if (faces.isNotEmpty) {
+      if (meshes.isNotEmpty) {
+        // Face detected! Reset failure counter
+        _consecutiveNoFaceFrames = 0;
         _faceDetected = true;
-        final face = faces.first; // Use first face
+        final mesh = meshes.first; // Use first face mesh
         
         // Process for selection gesture detection (blink/mouth)
-        _selectorDetector.processEyeData(face);
+        _selectorDetector.processEyeData(mesh);
         
-        // Calculate gaze point
-        final screenWidth = 1920; // Should be actual screen width
-        final screenHeight = 1080; // Should be actual screen height
+        // Calculate gaze point with logical screen dimensions (not physical pixels)
+        // Must use logical pixels to match UI layout, not physical pixels
+        final devicePixelRatio = window.devicePixelRatio;
+        final screenWidth = (window.physicalSize.width / devicePixelRatio).toInt();
+        final screenHeight = (window.physicalSize.height / devicePixelRatio).toInt();
         final rawGazePoint = _movementTracker.calculateGazePoint(
-          face,
+          mesh,
           screenWidth,
           screenHeight,
           movementMethod: _movementMethod,
@@ -229,11 +234,21 @@ class AppState extends ChangeNotifier {
         
         notifyListeners();
       } else {
-        // No face detected
-        if (_faceDetected) {
-          _faceDetected = false;
-          _currentGazePoint = null;
-          notifyListeners();
+        // No face detected in this frame
+        // But only mark as lost after several consecutive failures (smoothing)
+        _consecutiveNoFaceFrames++;
+        
+        if (_consecutiveNoFaceFrames >= _maxNoFaceFramesBeforeLost) {
+          // Face truly lost after multiple failures
+          if (_faceDetected) {
+            _faceDetected = false;
+            _currentGazePoint = null;
+            _gazeHistory.clear(); // Clear history when face is lost
+            notifyListeners();
+          }
+        } else {
+          // Keep using last known gaze point for now (smoothing)
+          // Don't update UI, just continue with cached state
         }
       }
     } catch (e) {
@@ -252,73 +267,8 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Converts CameraImage to InputImage for ML Kit
-  InputImage? _convertCameraImage(CameraImage image) {
-    try {
-      // Validate image dimensions
-      if (image.planes.isEmpty) {
-        debugPrint('Camera image has no planes');
-        return null;
-      }
-
-      // Determine rotation based on camera sensor orientation
-      final camera = _cameraController?.description;
-      final sensorOrientation = camera?.sensorOrientation ?? 0;
-      
-      InputImageRotation rotation;
-      switch (sensorOrientation) {
-        case 90:
-          rotation = InputImageRotation.rotation90deg;
-          break;
-        case 180:
-          rotation = InputImageRotation.rotation180deg;
-          break;
-        case 270:
-          rotation = InputImageRotation.rotation270deg;
-          break;
-        default:
-          rotation = InputImageRotation.rotation0deg;
-      }
-
-      // Map ImageFormat to InputImageFormat
-      InputImageFormat? format;
-      switch (image.format.group) {
-        case ImageFormatGroup.yuv420:
-          format = InputImageFormat.nv21; // Android typically uses NV21 for YUV420
-          break;
-        case ImageFormatGroup.bgra8888:
-          format = InputImageFormat.bgra8888;
-          break;
-        case ImageFormatGroup.jpeg:
-          format = InputImageFormat.yuv420;
-          break;
-        default:
-          format = InputImageFormat.nv21;
-      }
-
-      // For Android, we need to pass the planes data correctly
-      final WriteBuffer allBytes = WriteBuffer();
-      for (final Plane plane in image.planes) {
-        allBytes.putUint8List(plane.bytes);
-      }
-      final bytes = allBytes.done().buffer.asUint8List();
-
-      final inputImageData = InputImageMetadata(
-        size: Size(image.width.toDouble(), image.height.toDouble()),
-        rotation: rotation,
-        format: format,
-        bytesPerRow: image.planes[0].bytesPerRow,
-      );
-
-      return InputImage.fromBytes(
-        bytes: bytes,
-        metadata: inputImageData,
-      );
-    } catch (e) {
-      debugPrint('Error converting camera image: $e');
-      return null;
-    }
-  }
+  // NOTE: Image conversion is now handled in native code (MediaPipeHandler.kt)
+  // No need for InputImage conversion in Dart
 
   /// Handles selection gesture detection (blink/mouth)
   void _onSelectorDetected(SelectorEvent event) {
@@ -520,6 +470,37 @@ class AppState extends ChangeNotifier {
     }
     
     notifyListeners();
+  }
+  
+  /// Sets calibration offset for eye tracking
+  void setCalibrationOffset(double offsetX, double offsetY) {
+    _movementTracker.setCalibrationOffset(offsetX, offsetY);
+    debugPrint('📍 Calibration applied: offset(${offsetX.toStringAsFixed(3)}, ${offsetY.toStringAsFixed(3)})');
+    notifyListeners();
+  }
+  
+  /// Resets calibration to default
+  void resetCalibration() {
+    _movementTracker.resetCalibration();
+    debugPrint('🔄 Calibration reset to default');
+    notifyListeners();
+  }
+
+  /// Resets tracking state to screen center (for delta tracking)
+  void resetTracking() {
+    _movementTracker.resetTracking();
+    debugPrint('🔄 Tracking state reset to screen center');
+    notifyListeners();
+  }
+  
+  /// Gets current calibration offset
+  Map<String, double> getCalibrationOffset() {
+    return _movementTracker.getCalibrationOffset();
+  }
+  
+  /// Gets recent iris measurements for debugging
+  List<Map<String, double>> getRecentIrisMeasurements() {
+    return _movementTracker.getRecentIrisMeasurements();
   }
 
   @override
