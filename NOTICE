@@ -1,0 +1,45 @@
+NuinTalker
+==========
+
+Copyright 2026 NuinTalker contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE for the full text).
+
+
+Third-party content
+-------------------
+
+Mulberry Symbols
+~~~~~~~~~~~~~~~~
+
+This product redistributes a subset of the Mulberry Symbol Set in
+`public/symbols/`.
+
+  Copyright 2008-2017 Garry Paxton
+  Copyright 2018-2020 Steve Lee
+  Licensed under the Creative Commons Attribution-Share Alike 4.0 License
+  https://creativecommons.org/licenses/by-sa/4.0/
+  https://github.com/Straight-Street/mulberry-symbols
+  https://mulberrysymbols.org/
+
+Per CC BY-SA 4.0, derivative or modified Mulberry symbols must be released
+under the same licence. The Mulberry SVG files in `public/symbols/` are
+unmodified copies; downstream redistributors should preserve this notice.
+
+
+ARASAAC Pictograms (single symbol)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+`public/symbols/stop.png` is ARASAAC pictogram #18310 ("stop"), used
+because Mulberry does not include a "stop" symbol.
+
+  Author: Sergio Palao
+  © Government of Aragon (Spain)
+  Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+  https://arasaac.org/
+  https://globalsymbols.com/symbolsets/arasaac/symbols/18310
+
+CC BY-NC-SA 4.0 prohibits commercial use. NuinTalker is currently a
+non-commercial project; if a commercial use case emerges later, this
+single symbol must be replaced. See ADR 0005 (`docs/decisions/`).

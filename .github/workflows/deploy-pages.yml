@@ -1,0 +1,71 @@
+name: Deploy to GitHub Pages
+
+# Deploys ONLY on a published GitHub Release. This means main can have broken
+# commits without taking down the live site at
+# https://ashmere.github.io/NuinTalker/ — only the tagged release builds and
+# deploys.
+#
+# To ship a new version:
+#   1. Land a PR to main.
+#   2. Tag a release: `git tag v0.1.x && git push origin v0.1.x`.
+#   3. Create a GitHub Release for that tag (or edit an existing draft release
+#      to "Publish"). This workflow then runs.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # manual trigger from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, but don't cancel mid-flight ones.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # Cache the model BEFORE `npm ci` so the postinstall finds it.
+      - name: Cache MediaPipe model
+        uses: actions/cache@v4
+        with:
+          path: public/models/face_landmarker.task
+          key: mediapipe-face-landmarker-v1
+
+      - name: Install dependencies (postinstall fetches model + wasm)
+        run: npm ci
+
+      - name: Build site for GitHub Pages
+        env:
+          VITE_BASE: /NuinTalker/
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

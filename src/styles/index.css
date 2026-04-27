@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+@theme {
+  --color-brand-50: #e8f0f3;
+  --color-brand-100: #c5d8de;
+  --color-brand-200: #9cbcc6;
+  --color-brand-300: #729fad;
+  --color-brand-400: #4d8492;
+  --color-brand-500: #2c5f6f;
+  --color-brand-600: #224a57;
+  --color-brand-700: #18353f;
+  --color-brand-800: #0e2026;
+  --color-brand-900: #050b0e;
+  --color-bg: #0e2a30;
+  --color-fg: #f3f7f8;
+  --color-muted: #8aa4ab;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
