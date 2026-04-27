@@ -1,403 +1,122 @@
-# NuinTalker Development Guide
+# NuinTalker — Agent Operating Guide
 
-## Project Purpose
+This file is loaded into Claude Code's context for every session in this repo. Read it carefully and follow it.
 
-NuinTalker is an offline AAC (Augmentative and Alternative Communication) application designed to help individuals with speech difficulties communicate using eye tracking and blink detection. The app provides a simple, intuitive interface where users can select words or phrases by looking at them and blinking.
+## What this project is
 
-### Key Features
-- **Offline Operation**: All processing happens locally on the device
-- **Eye Tracking**: Uses front-facing camera with ML Kit Face Detection for gaze tracking
-- **Blink Selection**: Users select items by blinking while gazing at them
-- **Dual Speech Output**: Immediately speaks selected words AND adds them to a sentence builder
-- **Customizable Vocabulary**: YAML-based configuration for easy customization
-- **Hierarchical Categories**: Support for nested word categories (e.g., Food → Water, Apple)
-- **Android Tablet Optimized**: Designed for 7-10" tablets with front-facing cameras
+NuinTalker is an offline AAC (Augmentative and Alternative Communication) web app for children with severe communication and cognitive disabilities (functional skills below ~5 years). It runs on a laptop with a central built-in webcam. The child selects vocabulary by **looking at a cell and dwelling on it** — no clicks, no taps, no blinks, no other gestures.
 
-## Architecture Overview (MVVM Pattern)
+The brand: "Nuin (Ash Tree) — Symbol of Communication in Ogham". Primary colour `#2C5F6F`. Icons are emoji throughout.
 
-```
-lib/
-├── main.dart                    # App entry point, setup
-├── models/                      # Data models
-│   ├── aac_item.dart           # Word/phrase/category model
-│   ├── aac_config.dart         # Configuration model
-│   └── gaze_point.dart         # Eye tracking coordinate model
-├── services/                    # Business logic layer
-│   ├── config_loader.dart      # YAML configuration parser
-│   ├── eye_tracker_service.dart # ML Kit face detection & gaze calculation
-│   ├── selector_detector_service.dart # Selection gesture detection (blink/mouth)
-│   └── tts_service.dart        # Text-to-speech management
-├── providers/                   # State management (Provider/Riverpod)
-│   └── app_state.dart          # App-wide state coordination
-├── widgets/                     # UI components
-│   ├── aac_grid.dart           # Main grid display
-│   ├── sentence_builder.dart   # Top bar with selected words
-│   └── camera_overlay.dart     # Camera preview (optional)
-└── screens/                     # Full-screen views
-    └── main_screen.dart        # Primary AAC interface
+## The hard rule: spec-driven flow
 
-assets/
-└── config/
-    ├── default.yaml            # Default vocabulary
-    └── categories.yaml         # Example hierarchical config
-```
+For any new feature, modification, or non-trivial change:
 
-## TDD Workflow Guidelines
+1. `/speckit-specify` → draft `specs/NNN-name/spec.md` with acceptance criteria and out-of-scope.
+2. `/speckit-plan` → drafts an implementation plan, lists impacted files and tests.
+3. `/speckit-tasks` → ordered, verifiable tasks.
+4. Wait for human approval of the spec before writing feature code.
+5. `/speckit-implement` to execute, **TDD bottom-up**: types → pure services with tests → stores → components → screens → wiring → e2e.
 
-### Red-Green-Refactor Cycle
+"Trivial" exception: typo fixes, automated dependency bumps, one-line bug fixes whose root cause is documented in the commit. Everything else gets a spec.
 
-1. **RED**: Write a failing test first
-   - Define expected behavior
-   - Run test to ensure it fails (proves test works)
+The non-negotiables live in `.specify/memory/constitution.md`. Read it before changing anything in `src/services/` or any user-visible behaviour.
 
-2. **GREEN**: Write minimal code to pass the test
-   - Focus on making test pass, not perfection
-   - Don't add extra features
+## Architecture map
 
-3. **REFACTOR**: Clean up code while keeping tests green
-   - Improve structure
-   - Remove duplication
-   - Ensure all tests still pass
-
-### Test Structure
-
-```dart
-// Arrange: Set up test data and mocks
-final service = MyService();
-final mockDependency = MockDependency();
-
-// Act: Execute the function being tested
-final result = service.doSomething(mockDependency);
-
-// Assert: Verify the expected outcome
-expect(result, equals(expectedValue));
-```
-
-### Testing Best Practices
-
-- **Unit Tests**: Test individual classes/functions in isolation
-  - Use mocks for dependencies
-  - Focus on pure logic
-  - Fast execution (<1ms each)
-
-- **Widget Tests**: Test UI components
-  - Use `testWidgets()` for Flutter widgets
-  - Mock services and providers
-  - Test user interactions
-
-- **Integration Tests**: Test complete flows
-  - Minimal mocking
-  - Test real device capabilities (camera, TTS)
-  - Run on actual devices/emulators
-
-### Test Naming Convention
-
-```dart
-test('should return list of items when config is valid', () { ... });
-test('should throw exception when config file is missing', () { ... });
-test('should detect blink when eye aspect ratio changes', () { ... });
-```
-
-## Eye Tracking Technical Approach
-
-### ML Kit Face Detection
-
-We use Google ML Kit Face Detection (not Face Mesh) for simplicity:
-
-**Advantages:**
-- Simpler API than MediaPipe
-- Offline after initial model download
-- Good enough accuracy for AAC use case
-- Lower computational overhead
-- Built-in landmark detection
-
-**Process Flow:**
-
-1. **Face Detection**
-   ```
-   Camera Frame → ML Kit → Face Detected → Landmarks Extracted
-   ```
-
-2. **Gaze Point Calculation**
-   ```
-   Eye Landmarks → Eye Center Calculation → Screen Mapping → Gaze Point (x, y)
-   ```
-
-3. **Blink Detection**
-   ```
-   Eye Landmarks → Eye Aspect Ratio → Threshold Check → Blink Event
-   ```
-
-### Eye Aspect Ratio (EAR) Formula
+- High-level overview: `docs/architecture.md`
+- Decisions: `docs/adr/*.md`
+- Vocab schema: `docs/VOCABULARY_GUIDE.md`
+- Target-user pedagogy: `docs/TODDLER_AAC_DESIGN.md` (load-bearing — do not paraphrase)
 
 ```
-EAR = (vertical1 + vertical2) / (2 * horizontal)
+src/
+├── main.tsx
+├── App.tsx
+├── routes.tsx
+├── components/   # Dumb UI: AacGrid, AacCell, SentenceBar, GazeCursor, CalibrationOverlay, CarerLock, CameraStatusBanner
+├── screens/      # Home, Settings, Calibration, Onboarding
+├── stores/       # Zustand: gazeStore, sentenceStore, settingsStore, profileStore
+├── services/     # Pure-where-possible: faceLandmarker, gazePipeline, oneEuroFilter, calibration, dwellSelector, tts, configLoader, persistence
+├── types/        # aac, gaze, calibration
+├── styles/       # Tailwind entry
+└── tests/        # Unit (Vitest) + setup
+public/
+├── configs/*.yaml   # Vocabulary, shipped as static assets
+├── icons/           # PWA icons
+├── models/          # MediaPipe .task files (precached by SW)
+└── logo.png, favicon.png
+specs/             # /speckit-specify output, one dir per feature
+.specify/          # Spec Kit templates and constitution
+docs/adr/          # Architecture decision records
+tests/e2e/         # Playwright
+.github/workflows/ # CI
 ```
 
-- **Open Eye**: EAR ≈ 0.25-0.30
-- **Closed Eye**: EAR < 0.15
-- **Blink Detected**: EAR drops below threshold, then rises back
+## Tech stack (fixed)
 
-### Calibration Strategy (Future Enhancement)
+- **Build:** Vite 7
+- **UI:** React 19 + TypeScript 6 (strict + `noUncheckedIndexedAccess`)
+- **State:** Zustand
+- **Styling:** Tailwind v4 (CSS-first config in `src/styles/index.css`)
+- **Vision:** `@mediapipe/tasks-vision` FaceLandmarker (478 landmarks + iris)
+- **TTS:** Web Speech API (`speechSynthesis`)
+- **Storage:** `idb-keyval` over IndexedDB
+- **PWA:** `vite-plugin-pwa` with Workbox
+- **YAML:** `js-yaml`
+- **Routing:** `react-router-dom` v7
+- **Testing:** Vitest (unit), Playwright (e2e), `@testing-library/react`, `fake-indexeddb`
+- **Lint/format:** ESLint (typescript-eslint + eslint-plugin-react-hooks + react-refresh) + Prettier (with `eslint-config-prettier`)
 
-1. Show 9-point grid
-2. User gazes at each point
-3. Calculate offset mapping
-4. Store calibration data
-5. Apply correction to gaze points
+**No new core dependencies without an ADR in `docs/adr/`.**
 
-## YAML Configuration Schema
+## Coding standards
 
-### Basic Grid Configuration
+- Strict TS. `any` requires a comment justifying it.
+- Imports use the `@/` alias (`import { foo } from '@/services/foo'`).
+- Type-only imports use `import type { X } from '...'` (enforced via ESLint `consistent-type-imports`).
+- Services in `src/services/` are pure where possible. I/O (camera, IndexedDB, TTS, fetch) is isolated and clearly named.
+- Components are dumb. State belongs in Zustand stores, not component state, except for transient local UI state (e.g. focus, hover-for-mouse-fallback).
+- No comments that re-state the code. Comments capture *why*, not *what*.
 
-```yaml
-version: "1.0"
-layout: "grid"
-columns: 3
-rows: 3
-items:
-  - id: "yes"
-    text: "Yes"
-    type: "word"
-    
-  - id: "no"
-    text: "No"
-    type: "word"
-    
-  - id: "help"
-    text: "Help"
-    type: "word"
-```
+## Testing rules
 
-### Hierarchical Configuration
+- Every module in `src/services/` has a co-located `*.test.ts`. CI fails if a service module has no test.
+- Gaze pipeline, calibration math, dwell selector, and config loader MUST be testable without a camera. Inject synthetic landmark/gaze streams.
+- Playwright covers the dwell-to-speak golden path. Use `window.__nuintalker_pushGaze(x, y)` (exposed only in test mode) to bypass MediaPipe.
+- Run `npm run typecheck && npm run lint && npm run test` before claiming any task complete.
 
-```yaml
-version: "1.0"
-layout: "grid"
-columns: 3
-items:
-  - id: "food_category"
-    text: "Food"
-    type: "category"
-    icon: "🍎"
-    children:
-      - id: "water"
-        text: "Water"
-        type: "word"
-      - id: "hungry"
-        text: "I'm hungry"
-        type: "phrase"
-        
-  - id: "feelings_category"
-    text: "Feelings"
-    type: "category"
-    icon: "😊"
-    children:
-      - id: "happy"
-        text: "I feel happy"
-        type: "phrase"
-      - id: "sad"
-        text: "I feel sad"
-        type: "phrase"
-```
+## UX rules for the target user (these are load-bearing)
 
-### Field Definitions
+1. The dwell ring is the only feedback while a child is looking at a cell. No hover sounds while it fills. A single soft confirmation tone plays *only* on completion.
+2. Default dwell time **800 ms**, configurable 400–1500 ms in carer settings.
+3. Default grid **2×3**. Larger sparser grids beat dense ones for low-precision gaze. Carer can opt up.
+4. Cells are large and high-contrast: minimum 220×220 logical px, emoji ≥ 96 px, label text ≥ 32 px.
+5. No hidden affordances. Every child-facing action is a visible cell.
+6. Carer-only escapes (Settings, Exit, vocabulary swap) require a deliberate gesture: 4-corner long-press in sequence within 3 s, OR `Ctrl+,`.
+7. TTS speaks immediately on selection AND appends to the sentence bar. Both feedback channels.
+8. "Speak all" the sentence only fires when the carer/child gaze-selects the speak cell.
+9. Camera failure is silent to the child. A small banner shows the carer; the grid stays drawn.
+10. No flashing, no fast animations, no rapid colour cycling. Photosensitivity safety.
 
-- **version**: Schema version (currently "1.0")
-- **layout**: "grid" or "list"
-- **columns**: Number of columns in grid (2-4 recommended)
-- **rows**: Optional, auto-calculated if not specified
-- **items**: Array of AAC items
-  - **id**: Unique identifier
-  - **text**: Display text (also spoken)
-  - **type**: "word" | "phrase" | "category"
-  - **icon**: Optional emoji or icon name
-  - **children**: Array of child items (for categories)
+## Privacy posture (in writing)
 
-## Testing Strategy
+All face landmarking, gaze inference, dwell timing, TTS, and persistence happen in the browser on the user's device. No network calls beyond the initial app/model download. No analytics. No error reporting. No accounts. The README and the in-app About panel state this. **Do not introduce code that violates this without an ADR and explicit human approval.**
 
-### Test Coverage Goals
+## Performance budget
 
-- **Unit Tests**: >80% code coverage
-- **Widget Tests**: All custom widgets
-- **Integration Tests**: Critical user paths
+- Gaze pipeline: 25+ FPS on a 2020-era laptop.
+- App shell: < 250 KB gzipped.
+- Cold MediaPipe init: < 2 s first run, < 200 ms cached.
+- Lighthouse: ≥ 90 on Performance, Accessibility, Best Practices, PWA.
 
-### Test Organization
+## Branding
 
-```
-test/
-├── models/
-│   ├── aac_item_test.dart
-│   └── aac_config_test.dart
-├── services/
-│   ├── config_loader_test.dart
-│   ├── eye_tracker_test.dart
-│   ├── blink_detector_test.dart
-│   └── tts_service_test.dart
-├── providers/
-│   └── app_state_test.dart
-└── widgets/
-    ├── aac_grid_test.dart
-    └── sentence_builder_test.dart
+- Name: **NuinTalker** (one word, capital N and T).
+- Tagline: "Nuin (Ash Tree) — Symbol of Communication in Ogham".
+- Primary colour: `#2C5F6F`. App background: `#0E2A30`. Foreground: `#F3F7F8`.
+- Icons in vocabulary cells are emoji. No icon fonts, no SVG icon library.
 
-integration_test/
-└── app_test.dart
-```
+## What to do when you find drift
 
-### Mock Strategies
-
-- **Camera Stream**: Use fake image streams for testing
-- **ML Kit**: Mock face detection results
-- **TTS**: Mock speech output (verify calls, don't actually speak)
-- **File System**: Use in-memory YAML for config tests
-
-### Continuous Testing
-
-```bash
-# Run all tests
-flutter test
-
-# Run tests with coverage
-flutter test --coverage
-
-# Run integration tests
-flutter test integration_test/
-
-# Watch mode (requires external tool)
-flutter test --watch
-```
-
-## Development Workflow
-
-### 1. Start with Tests
-
-Always write tests before implementation:
-
-```bash
-# Create test file
-touch test/services/my_service_test.dart
-
-# Write failing test
-# Implement feature
-# Verify test passes
-```
-
-### 2. Commit Conventions
-
-Use Conventional Commits:
-
-```
-feat: add blink detection service
-fix: correct gaze point calculation
-test: add unit tests for config loader
-docs: update YAML schema documentation
-refactor: extract gaze calculation logic
-```
-
-### 3. Branch Strategy
-
-- `main`: Production-ready code
-- `develop`: Integration branch
-- `feature/*`: New features
-- `fix/*`: Bug fixes
-- `test/*`: Test improvements
-
-### 4. Code Review Checklist
-
-- [ ] All tests pass
-- [ ] New tests added for new features
-- [ ] Code follows Dart style guide
-- [ ] No linter warnings
-- [ ] Documentation updated
-- [ ] Performance acceptable (camera at 15+ FPS)
-
-## Performance Considerations
-
-### Camera Processing
-
-- **Target**: 15-30 FPS for smooth tracking
-- **Optimization**: Process every other frame if needed
-- **Resolution**: 640x480 sufficient for face detection
-
-### ML Kit Model
-
-- **First Load**: ~2 seconds to download/initialize
-- **Subsequent Runs**: <100ms per frame processing
-- **Memory**: ~50MB model size
-
-### Battery Optimization
-
-- **Camera Usage**: Significant battery drain
-- **Mitigation**: Provide pause/resume functionality
-- **Recommendation**: Keep device plugged in during extended use
-
-## Accessibility Considerations
-
-### UI Design
-
-- **Large Touch Targets**: Minimum 60x60dp (even though we use gaze)
-- **High Contrast**: Ensure visibility in various lighting
-- **Clear Feedback**: Visual confirmation of selection
-- **Simple Layout**: Avoid cluttered screens
-
-### Dwell Time
-
-- **Default**: 500ms hover before highlighting
-- **Rationale**: Prevents accidental selections from eye jitter
-- **Configurable**: Allow users to adjust (200ms - 1000ms)
-
-### Blink Debouncing
-
-- **Cooldown**: 500ms between blinks
-- **Prevents**: Double-selection from extended blinks
-- **Adjustable**: Based on user testing
-
-## Troubleshooting Guide
-
-### Common Issues
-
-1. **Face Not Detected**
-   - Ensure adequate lighting
-   - Check camera permissions
-   - Verify device compatibility
-
-2. **Gaze Inaccurate**
-   - User too close/far from camera (optimal: 30-50cm)
-   - Camera lens dirty
-   - Need calibration feature (future)
-
-3. **Blink Not Detected**
-   - User blinks too quickly
-   - Lighting insufficient
-   - Adjust EAR threshold
-
-4. **Performance Issues**
-   - Reduce camera resolution
-   - Decrease processing frequency
-   - Close background apps
-
-## Future Enhancements
-
-1. **Calibration**: 9-point calibration for improved accuracy
-2. **Multi-language**: Support for multiple languages
-3. **Word Prediction**: AI-based word suggestions
-4. **Usage Analytics**: Track most-used words (local only)
-5. **Custom Themes**: User-customizable colors/fonts
-6. **Export/Import**: Share vocabulary configs
-7. **Dwell Time Adjustment**: Per-user customization
-8. **Voice Selection**: Multiple TTS voices
-
-## Resources
-
-- [Flutter Documentation](https://docs.flutter.dev/)
-- [ML Kit Face Detection](https://developers.google.com/ml-kit/vision/face-detection)
-- [AAC Best Practices](https://www.asha.org/practice-portal/professional-issues/augmentative-and-alternative-communication/)
-- [TDD in Flutter](https://flutter.dev/docs/testing)
-
-## Getting Help
-
-1. Check this document first
-2. Review existing tests for examples
-3. Consult Flutter/ML Kit documentation
-4. Test on real device when uncertain about camera behavior
-
+If you find code that conflicts with this guide or the constitution, surface it in the PR description and prefer fixing it in the same change set when the diff is small. If the conflict is larger, write an ADR proposing the change before touching the code.
