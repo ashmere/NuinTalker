@@ -1,5 +1,9 @@
 import yaml from 'js-yaml'
 import type { AacConfig, AacItem, AacItemType } from '@/types/aac'
+import { getImportedBoard } from './persistence'
+import { useImportedBoardsStore } from '@/stores/importedBoardsStore'
+
+const IMPORTED_PREFIX = 'imported://'
 
 const VALID_TYPES: ReadonlyArray<AacItemType> = ['word', 'phrase', 'category']
 
@@ -93,6 +97,18 @@ export function parseConfig(yamlSource: string): AacConfig {
 }
 
 export async function loadConfigFromUrl(url: string, signal?: AbortSignal): Promise<AacConfig> {
+  if (url.startsWith(IMPORTED_PREFIX)) {
+    const id = url.slice(IMPORTED_PREFIX.length)
+    const record = await getImportedBoard(id)
+    if (!record) {
+      throw new Error(`Imported board "${id}" not found in storage`)
+    }
+    // Make Blob URLs available to AacCell at render time.
+    await useImportedBoardsStore.getState().loadAssets(id)
+    return record.config
+  }
+  // Built-in YAML config — release any previously-loaded imported asset URLs.
+  useImportedBoardsStore.getState().unloadAssets()
   const res = await fetch(url, { signal })
   if (!res.ok) {
     throw new Error(`Failed to load config from ${url}: HTTP ${res.status}`)

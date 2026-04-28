@@ -60,6 +60,22 @@ Three vocabulary files ship by default in [`public/configs/`](public/configs/):
 
 You can edit these directly or add your own. See [`docs/VOCABULARY_GUIDE.md`](docs/VOCABULARY_GUIDE.md).
 
+### Importing Open Board Format (OBF / OBZ)
+
+NuinTalker imports boards in the [Open Board Format](https://www.openboardformat.org/) — the AAC industry standard for sharing vocabulary between apps. From **Settings → Imported boards**, select a `.obf` or `.obz` file and the app will load its vocabulary, images, and grid.
+
+Sample boards:
+
+- [PrAACtical AAC core samples](https://praacticalaac.org/praactical/core-samples/)
+- [OpenAAC](https://www.openaac.org/) public board catalogue
+- CoughDrop public sets
+
+Caveats:
+
+- **Offline-only**: imported boards must use embedded image assets (data URLs in OBF, or files inside the OBZ ZIP). Boards that reference external image URLs won't display those images when offline.
+- **Audio is ignored**: NuinTalker uses Web Speech for TTS, not pre-recorded audio. OBF `sounds[]` entries are skipped.
+- **Multi-board navigation** (`load_board` links) is parsed but linked boards aren't yet auto-loaded on category dwell-select. Each imported `.obz` board is currently selectable as its own vocabulary in Settings.
+
 ## Licence
 
 Apache-2.0. See [`LICENSE`](LICENSE).

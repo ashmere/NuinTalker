@@ -1,0 +1,47 @@
+{
+  "format": "open-board-0.1",
+  "id": "minimal",
+  "name": "Minimal Test Board",
+  "description_html": "Hand-authored fixture for OBF import unit tests.",
+  "default_layout": "landscape",
+  "buttons": [
+    {
+      "id": "btn-more",
+      "label": "More",
+      "vocalization": "More please",
+      "image_id": "img-more"
+    },
+    {
+      "id": "btn-help",
+      "label": "Help"
+    },
+    {
+      "id": "btn-stop",
+      "label": "Stop",
+      "vocalization": "Stop"
+    },
+    {
+      "id": "btn-food",
+      "label": "Food",
+      "load_board": { "name": "Food category", "path": "boards/food.obf", "id": "food" }
+    }
+  ],
+  "grid": {
+    "rows": 2,
+    "columns": 2,
+    "order": [
+      ["btn-more", "btn-help"],
+      ["btn-stop", "btn-food"]
+    ]
+  },
+  "images": [
+    {
+      "id": "img-more",
+      "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+      "content_type": "image/svg+xml",
+      "width": 100,
+      "height": 100
+    }
+  ],
+  "sounds": []
+}

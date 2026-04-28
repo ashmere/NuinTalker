@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.34",
+    "fflate": "^0.8.2",
     "idb-keyval": "^6.2.2",
     "js-yaml": "^4.1.1",
     "react": "^19.2.5",

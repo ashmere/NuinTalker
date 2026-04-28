@@ -1,18 +1,17 @@
 # Vocabulary Customization Guide
 
+> **Heads up**: this doc was written for the previous Flutter implementation. Most of the schema (items, types, categories, fields) carries over to the web app, but the file paths and bundling instructions don't. For the web app, vocab YAMLs live in `public/configs/` and are served as static assets — no bundling required.
+
 ## Overview
 
-NuinTalker uses YAML files to define the words and phrases available in the AAC grid. This makes it easy to customize the vocabulary for different users, languages, or contexts.
+NuinTalker has two ways of sourcing vocabulary:
 
-## File Location
+1. **YAML files in `public/configs/`** — the original NuinTalker schema, hand-edited by carers. Three ship by default: `toddler.yaml`, `default.yaml`, `categories.yaml`. The schema is documented below.
+2. **Open Board Format imports** — `.obf` (single board) and `.obz` (ZIP bundle of boards + images) files, the AAC industry-standard interchange format. Carer imports them via Settings → Imported boards. See the [Importing OBF section](#importing-open-board-format-obf--obz) below.
 
-Vocabulary files are stored in `assets/config/` and must be added to your `pubspec.yaml`:
+## File Location (built-in vocab)
 
-```yaml
-flutter:
-  assets:
-    - assets/config/
-```
+Vocabulary files are stored in `public/configs/`. They are served by Vite as static assets — no build step needed; just edit and reload.
 
 ## Basic Structure
 
@@ -371,4 +370,43 @@ We welcome vocabulary contributions! To share your vocabulary:
 ---
 
 **Remember**: The best vocabulary is one that meets the specific needs of the user. Don't hesitate to customize and experiment!
+
+---
+
+## Importing Open Board Format (OBF / OBZ)
+
+The [Open Board Format](https://www.openboardformat.org/) is the AAC industry-standard interchange format. NuinTalker imports both `.obf` (a single JSON board file) and `.obz` (a ZIP bundle containing multiple boards plus image assets).
+
+### How to import
+
+1. Open Settings (`Cmd+S` / `Ctrl+S`, or visit `/settings` directly).
+2. Find the "Imported boards (.obf / .obz)" section.
+3. Click the file picker and choose your `.obf` or `.obz` file.
+4. The board is parsed and persisted in the browser's IndexedDB. The active vocabulary auto-switches to the new board so you can see it on the Home screen immediately.
+5. The imported board appears in the "Vocabulary" dropdown alongside the built-in YAML files (under the "Imported" group).
+
+Imported files **stay on your device** — no upload, no cloud sync. They survive across browser sessions and offline reloads (assuming the imported board uses embedded images, not external URLs).
+
+### Where to find sample boards
+
+- **PrAACtical AAC** — [praacticalaac.org/praactical/core-samples](https://praacticalaac.org/praactical/core-samples/) — clinician-curated core boards (the "PrAACtical Core - 36 words.obf" file is a great starting point).
+- **OpenAAC** — [openaac.org](https://www.openaac.org/) — open-source vocabulary catalogue.
+- **CoughDrop** public boards — exportable `.obz` bundles from the CoughDrop community library.
+
+### Limitations
+
+- **External image URLs are not fetched on import.** If a board references images by `http://` / `https://` URL rather than embedding them, those cells will fall back to the OBF label text only. Re-export from your authoring tool with images embedded for the best result.
+- **Audio (`sounds[]`) is ignored.** NuinTalker uses Web Speech for TTS rather than pre-recorded audio. The OBF spec's `sounds[]` array is parsed and discarded.
+- **Multi-board navigation (`load_board`) is parsed but not auto-traversed yet.** A category cell with a `load_board` link is recognised as a category, but dwell-selecting it doesn't yet switch to the linked board. For now, each imported `.obz` board is selectable as its own vocabulary in Settings.
+
+### Schema notes (for OBF authors)
+
+NuinTalker reads the OBF 0.1 spec (`format: "open-board-0.1"`). Mapping from OBF to NuinTalker's internal `AacItem`:
+
+- `buttons[].label` → cell label.
+- `buttons[].vocalization` → text spoken on selection (falls back to `label` when missing).
+- `buttons[].image_id` → image asset, resolved against the bundle's `images[]`.
+- `buttons[].load_board` → marks the cell as a category.
+- `buttons[].hidden` → button is skipped.
+- `grid.rows` / `grid.columns` / `grid.order` → the grid layout. NuinTalker maps to its closest `gridSize` setting; if the OBF grid exceeds 9 cells, the centre paginates.
 
