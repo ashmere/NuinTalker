@@ -11,12 +11,20 @@ import type { AacConfig, AacItem, AacItemType } from '@/types/aac'
  */
 
 interface ObfButton {
-  id: string
+  /** OBF allows numeric ids (CoughDrop exports use them); we normalise to string. */
+  id: string | number
   label: string
   vocalization?: string
-  image_id?: string
-  load_board?: { id?: string; name?: string; path?: string }
+  image_id?: string | number
+  load_board?: { id?: string | number; name?: string; path?: string }
   hidden?: boolean
+}
+
+/** Normalise an OBF id (string or number) to a string. */
+function idStr(id: unknown): string {
+  if (typeof id === 'string') return id
+  if (typeof id === 'number' && Number.isFinite(id)) return String(id)
+  throw new Error(`OBF: id must be a string or number, got ${typeof id}`)
 }
 
 interface ObfImage {
@@ -104,13 +112,17 @@ export function parseObf(
 
   const buttonsById = new Map<string, ObfButton>()
   for (const b of board.buttons) {
-    if (!b || typeof b.id !== 'string') {
-      throw new Error('OBF: every button needs an `id`')
+    if (!b) continue
+    let bid: string
+    try {
+      bid = idStr(b.id)
+    } catch {
+      throw new Error('OBF: every button needs an `id` (string or number)')
     }
     if (typeof b.label !== 'string') {
-      throw new Error(`OBF: button "${b.id}" needs a string `)
+      throw new Error(`OBF: button "${bid}" needs a string label`)
     }
-    buttonsById.set(b.id, b)
+    buttonsById.set(bid, b)
   }
 
   const resolveAsset = options.assetIdResolver ?? ((s) => s)
@@ -122,8 +134,10 @@ export function parseObf(
     const rowArr = order[r]
     if (!Array.isArray(rowArr)) continue
     for (let c = 0; c < rowArr.length; c += 1) {
-      const buttonId = rowArr[c]
-      if (!buttonId) continue
+      const cellId = rowArr[c]
+      // null entries are valid OBF ("empty" cell); skip silently.
+      if (cellId === null || cellId === undefined) continue
+      const buttonId = idStr(cellId)
       const btn = buttonsById.get(buttonId)
       if (!btn) {
         throw new Error(`OBF: grid references unknown button id "${buttonId}" at row ${r} col ${c}`)
@@ -147,17 +161,18 @@ export function parseObf(
 function buttonToAacItem(btn: ObfButton, resolveAsset: (id: string) => string): AacItem {
   const text = btn.vocalization && btn.vocalization.length > 0 ? btn.vocalization : btn.label
   const type: AacItemType = btn.load_board ? 'category' : inferType(text)
+  const bid = idStr(btn.id)
   const item: AacItem = {
-    id: btn.id,
+    id: bid,
     text,
     type,
   }
-  if (btn.image_id) {
-    item.imageAssetId = resolveAsset(btn.image_id)
+  if (btn.image_id !== undefined && btn.image_id !== null) {
+    item.imageAssetId = resolveAsset(idStr(btn.image_id))
   }
   if (btn.load_board) {
-    const loadBoardId = btn.load_board.id ?? btn.load_board.path ?? `${btn.id}-loaded`
-    item.loadBoardId = loadBoardId
+    const loadBoardRawId = btn.load_board.id ?? btn.load_board.path ?? `${bid}-loaded`
+    item.loadBoardId = idStr(loadBoardRawId)
     // Provide a stub child so the AacGrid considers this a renderable category
     // even before the linked board is resolved. The Home screen will replace
     // this on navigate by loading the linked board's items.

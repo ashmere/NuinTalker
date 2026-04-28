@@ -43,3 +43,20 @@ because Mulberry does not include a "stop" symbol.
 CC BY-NC-SA 4.0 prohibits commercial use. NuinTalker is currently a
 non-commercial project; if a commercial use case emerges later, this
 single symbol must be replaced. See ADR 0005 (`docs/decisions/`).
+
+
+Project Core OBF fixture
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+`specs/002-obf-import/fixtures/project-core.obf` is the "Project Core"
+example board from openboardformat.org, used as a real-world test
+fixture for the OBF importer.
+
+  Author: Scot Wahlquist
+  Source: https://www.mycoughdrop.com/wahlsco
+  Distribution: https://openboards.s3.amazonaws.com/examples/project-core.obf
+  Licensed under Creative Commons Attribution-ShareAlike 4.0
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+The fixture is unmodified. Per CC BY-SA, downstream redistributors of
+this file must preserve this attribution.
