@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useImportedBoardsStore } from '@/stores/importedBoardsStore'
 import { listVoices, onVoicesChanged } from '@/services/tts'
+import { parseObfWithInlineAssets, parseObz } from '@/services/obzImporter'
 import type { SettingsState } from '@/services/persistence'
+import type { AacConfig } from '@/types/aac'
 
-const VOCAB_FILES = [
+const BUILTIN_VOCAB_FILES = [
   '/configs/toddler.yaml',
   '/configs/default.yaml',
   '/configs/categories.yaml',
@@ -31,11 +34,27 @@ export function SettingsScreen() {
   const settings = useSettingsStore((s) => s.settings)
   const update = useSettingsStore((s) => s.update)
   const reset = useSettingsStore((s) => s.resetToDefaults)
+  const importedBoards = useImportedBoardsStore((s) => s.boards)
+  const importedHydrated = useImportedBoardsStore((s) => s.hydrated)
+  const addBoard = useImportedBoardsStore((s) => s.add)
+  const removeBoard = useImportedBoardsStore((s) => s.remove)
+  const hydrateBoards = useImportedBoardsStore((s) => s.hydrate)
 
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => listVoices())
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
+  const [importStatus, setImportStatus] = useState<
+    | { kind: 'idle' }
+    | { kind: 'busy' }
+    | { kind: 'success'; name: string }
+    | { kind: 'error'; message: string }
+  >({ kind: 'idle' })
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => onVoicesChanged(() => setVoices(listVoices())), [])
+
+  useEffect(() => {
+    if (!importedHydrated) void hydrateBoards()
+  }, [importedHydrated, hydrateBoards])
 
   useEffect(() => {
     if (!navigator.mediaDevices?.enumerateDevices) return
@@ -48,6 +67,39 @@ export function SettingsScreen() {
       cancelled = true
     }
   }, [])
+
+  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImportStatus({ kind: 'busy' })
+    try {
+      const lower = file.name.toLowerCase()
+      let bundle:
+        | { root: AacConfig; assets: Map<string, Blob> }
+        | { root: AacConfig; assets: Map<string, Blob> }
+      if (lower.endsWith('.obz')) {
+        const buffer = await file.arrayBuffer()
+        bundle = parseObz(new Uint8Array(buffer))
+      } else if (lower.endsWith('.obf') || file.type === 'application/json' || file.type === '') {
+        const text = await file.text()
+        bundle = parseObfWithInlineAssets(text)
+      } else {
+        throw new Error(`Unrecognised file type: ${file.name}`)
+      }
+      const id = bundle.root.boardId ?? `import-${Date.now()}`
+      await addBoard(id, bundle.root, bundle.assets)
+      setImportStatus({ kind: 'success', name: bundle.root.name ?? id })
+      // Switch the active vocab to the newly imported board so the carer sees it on Home.
+      await update({ vocabFile: `imported://${id}` })
+    } catch (err) {
+      setImportStatus({
+        kind: 'error',
+        message: err instanceof Error ? err.message : 'Import failed',
+      })
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-8">
@@ -99,12 +151,69 @@ export function SettingsScreen() {
           onChange={(e) => void update({ vocabFile: e.target.value })}
           className="w-full rounded-xl bg-brand-700 p-2 text-fg"
         >
-          {VOCAB_FILES.map((f) => (
-            <option key={f} value={f}>
-              {f.replace('/configs/', '').replace('.yaml', '')}
-            </option>
-          ))}
+          <optgroup label="Built-in">
+            {BUILTIN_VOCAB_FILES.map((f) => (
+              <option key={f} value={f}>
+                {f.replace('/configs/', '').replace('.yaml', '')}
+              </option>
+            ))}
+          </optgroup>
+          {importedBoards.length > 0 && (
+            <optgroup label="Imported">
+              {importedBoards.map((b) => (
+                <option key={b.id} value={`imported://${b.id}`}>
+                  {b.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <label className="block text-lg">Imported boards (.obf / .obz)</label>
+        <p className="text-muted text-sm">
+          Import a board file from PrAACtical AAC, OpenAAC, CoughDrop public sets, or any tool that
+          exports the Open Board Format. Files stay on this device.
+        </p>
+        <div className="flex items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".obf,.obz,application/json,application/zip"
+            onChange={(e) => void handleImport(e)}
+            className="block w-full rounded-xl border border-brand-700 bg-brand-800 p-2 text-sm text-fg file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1 file:text-fg"
+          />
+        </div>
+        {importStatus.kind === 'busy' && <p className="text-muted">Importing…</p>}
+        {importStatus.kind === 'success' && (
+          <p className="text-emerald-300">
+            Imported &ldquo;{importStatus.name}&rdquo; and made it active.
+          </p>
+        )}
+        {importStatus.kind === 'error' && (
+          <p className="text-red-300">Import failed: {importStatus.message}</p>
+        )}
+
+        {importedBoards.length > 0 && (
+          <ul className="mt-2 space-y-1">
+            {importedBoards.map((b) => (
+              <li
+                key={b.id}
+                className="flex items-center justify-between rounded-lg bg-brand-700/50 px-3 py-2"
+              >
+                <span>{b.name}</span>
+                <button
+                  type="button"
+                  onClick={() => void removeBoard(b.id)}
+                  className="rounded-md bg-brand-600 px-2 py-1 text-sm"
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </fieldset>
 
       <fieldset className="space-y-2">

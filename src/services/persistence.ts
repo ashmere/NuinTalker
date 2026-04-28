@@ -1,4 +1,5 @@
-import { createStore, del, get, set } from 'idb-keyval'
+import { createStore, del, get, keys, set } from 'idb-keyval'
+import type { AacConfig } from '@/types/aac'
 import type { CalibrationData } from '@/types/calibration'
 import { IDENTITY_CALIBRATION } from '@/types/calibration'
 
@@ -30,6 +31,11 @@ const KEY_SETTINGS = 'nuintalker:settings'
 const KEY_SENTENCE_DRAFT = 'nuintalker:sentenceDraft'
 const KEY_CALIBRATION = 'nuintalker:calibration'
 const KEY_ACTIVE_PROFILE = 'nuintalker:profile:active'
+
+// Imported board prefixes — one entry per board (config + assets serialised
+// together), one entry per asset blob (referenced from the config).
+const PREFIX_IMPORTED_BOARD = 'nuintalker:imported:board:'
+const PREFIX_IMPORTED_ASSET = 'nuintalker:imported:asset:'
 
 const ALL_KEYS = [KEY_SETTINGS, KEY_SENTENCE_DRAFT, KEY_CALIBRATION, KEY_ACTIVE_PROFILE]
 
@@ -78,4 +84,86 @@ export async function setActiveProfile(id: string | null): Promise<void> {
 
 export async function clearAll(): Promise<void> {
   await Promise.all(ALL_KEYS.map((k) => del(k, store)))
+  // Also wipe imported boards / assets.
+  const allKeys = (await keys(store)) as string[]
+  await Promise.all(
+    allKeys
+      .filter((k) => k.startsWith(PREFIX_IMPORTED_BOARD) || k.startsWith(PREFIX_IMPORTED_ASSET))
+      .map((k) => del(k, store)),
+  )
+}
+
+// ---- Imported boards (OBF/OBZ) -------------------------------------------------
+
+export interface ImportedBoardSummary {
+  id: string
+  name: string
+  createdAt: number
+  /**
+   * Asset ids belonging to this board. Stored alongside the summary so we can
+   * delete a board's assets without scanning the whole IndexedDB.
+   */
+  assetIds: string[]
+}
+
+export interface ImportedBoardRecord {
+  summary: ImportedBoardSummary
+  config: AacConfig
+}
+
+function boardKey(id: string): string {
+  return `${PREFIX_IMPORTED_BOARD}${id}`
+}
+
+function assetKey(boardId: string, assetId: string): string {
+  return `${PREFIX_IMPORTED_ASSET}${boardId}:${assetId}`
+}
+
+export async function saveImportedBoard(
+  id: string,
+  config: AacConfig,
+  assets: Map<string, Blob>,
+): Promise<void> {
+  const summary: ImportedBoardSummary = {
+    id,
+    name: config.name ?? id,
+    createdAt: Date.now(),
+    assetIds: Array.from(assets.keys()),
+  }
+  await set(boardKey(id), { summary, config } satisfies ImportedBoardRecord, store)
+  await Promise.all(
+    Array.from(assets.entries()).map(([assetId, blob]) => set(assetKey(id, assetId), blob, store)),
+  )
+}
+
+export async function getImportedBoard(
+  id: string,
+): Promise<{ config: AacConfig; assets: Map<string, Blob> } | null> {
+  const record = await get<ImportedBoardRecord>(boardKey(id), store)
+  if (!record) return null
+  const assets = new Map<string, Blob>()
+  await Promise.all(
+    record.summary.assetIds.map(async (aid) => {
+      const blob = await get<Blob>(assetKey(id, aid), store)
+      if (blob) assets.set(aid, blob)
+    }),
+  )
+  return { config: record.config, assets }
+}
+
+export async function listImportedBoards(): Promise<ImportedBoardSummary[]> {
+  const allKeys = (await keys(store)) as string[]
+  const boardKeys = allKeys.filter((k) => k.startsWith(PREFIX_IMPORTED_BOARD))
+  const records = await Promise.all(boardKeys.map((k) => get<ImportedBoardRecord>(k, store)))
+  return records
+    .filter((r): r is ImportedBoardRecord => r !== undefined)
+    .map((r) => r.summary)
+    .sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export async function deleteImportedBoard(id: string): Promise<void> {
+  const record = await get<ImportedBoardRecord>(boardKey(id), store)
+  if (!record) return
+  await Promise.all(record.summary.assetIds.map((aid) => del(assetKey(id, aid), store)))
+  await del(boardKey(id), store)
 }

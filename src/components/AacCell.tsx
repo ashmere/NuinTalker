@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import type { AacItem } from '@/types/aac'
+import { useImportedBoardsStore } from '@/stores/importedBoardsStore'
 import { asAppPath } from '@/utils/path'
 
 interface AacCellProps {
@@ -20,6 +21,9 @@ export const AacCell = forwardRef<HTMLButtonElement, AacCellProps>(function AacC
   const clamped = Math.max(0, Math.min(1, progress))
   const dashOffset = RING_CIRCUMFERENCE * (1 - clamped)
   const aria = `${item.text}${item.type === 'category' ? ', category' : ''}`
+  const importedBlobUrl = useImportedBoardsStore((s) =>
+    item.imageAssetId ? (s.assets.get(item.imageAssetId) ?? null) : null,
+  )
 
   return (
     <button
@@ -60,7 +64,15 @@ export const AacCell = forwardRef<HTMLButtonElement, AacCellProps>(function AacC
           strokeDashoffset={dashOffset}
         />
       </svg>
-      {item.symbol ? (
+      {importedBlobUrl ? (
+        <img
+          src={importedBlobUrl}
+          alt=""
+          aria-hidden="true"
+          className="h-[clamp(80px,18vmin,180px)] w-auto rounded-xl bg-white p-1"
+          draggable={false}
+        />
+      ) : item.symbol ? (
         <img
           src={asAppPath(`/symbols/${item.symbol}`)}
           alt=""
