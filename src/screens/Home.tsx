@@ -41,6 +41,22 @@ export function HomeScreen() {
     return top.children ?? []
   }, [config, navStack])
 
+  // Imported boards (those with a boardId set by the OBF importer) preserve
+  // the board author's native rows × columns layout. Built-in YAMLs honour
+  // the user's gridSize setting (which can be 'flank-3x3' or a rectangular
+  // size). Without this distinction, Project Core's 6×6 layout would be
+  // forced through the user's flank-3x3 default — destroying the structure
+  // the original carer encoded into the board.
+  const configBoardId = config?.boardId
+  const configRows = config?.rows
+  const configCols = config?.columns
+  const effectiveGridSize = useMemo(() => {
+    if (configBoardId && configRows && configCols) {
+      return `${configCols}x${configRows}`
+    }
+    return settings.gridSize
+  }, [configBoardId, configRows, configCols, settings.gridSize])
+
   const visibleItemsRef = useRef<AacItem[]>([])
   useEffect(() => {
     visibleItemsRef.current = visibleItems
@@ -178,7 +194,7 @@ export function HomeScreen() {
             ref={gridRef}
             items={visibleItems}
             navStack={navStack}
-            gridSize={settings.gridSize}
+            gridSize={effectiveGridSize}
             dwell={dwell}
             onSelect={handleSelect}
             onBack={handleBack}

@@ -10,7 +10,12 @@ export type GridSize = '2x2' | '2x3' | '3x3' | '3x4' | 'flank-3x3'
 interface AacGridProps {
   items: AacItem[]
   navStack: AacItem[]
-  gridSize: GridSize
+  /**
+   * Either a built-in `GridSize` literal, or an arbitrary `"<cols>x<rows>"`
+   * string (e.g. `"6x6"` for an imported Project Core board). The latter form
+   * is used when an imported AacConfig specifies its own native dimensions.
+   */
+  gridSize: GridSize | string
   dwell: DwellState
   onSelect: (item: AacItem) => void
   onBack: () => void
@@ -116,7 +121,7 @@ function flankPlacements(
   return { placements, totalPages }
 }
 
-function parseRectGridSize(size: GridSize): { cols: number; rows: number } {
+function parseRectGridSize(size: string): { cols: number; rows: number } {
   if (size === 'flank-3x3') return { cols: 5, rows: 3 }
   const [c, r] = size.split('x').map((n) => Math.max(1, Number(n) || 0))
   return { cols: c ?? 2, rows: r ?? 3 }
@@ -184,9 +189,17 @@ export const AacGrid = forwardRef<AacGridHandle, AacGridProps>(function AacGrid(
     else onSelect(item)
   }
 
+  // Larger grids need smaller gaps; otherwise the gap eats the cells. The
+  // 6vw default is right for a 2x3 / flank-3x3 (Mat's design choice). For
+  // imported 6x6 boards we shrink to 1.5vw so the cells stay readable.
+  const gapSize = Math.max(cols, rows) >= 5 ? '1.5vw' : '6vw'
+
   return (
     <div className="flex h-full w-full items-center justify-center p-3">
-      <div className="grid h-full w-full gap-x-[6vw] gap-y-[6vw]" style={gridStyle(cols, rows)}>
+      <div
+        className="grid h-full w-full"
+        style={{ ...gridStyle(cols, rows), columnGap: gapSize, rowGap: gapSize }}
+      >
         {placements.map(({ item, col, row }) => (
           <div
             key={item.id}
