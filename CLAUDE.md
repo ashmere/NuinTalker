@@ -117,6 +117,28 @@ All face landmarking, gaze inference, dwell timing, TTS, and persistence happen 
 - Primary colour: `#2C5F6F`. App background: `#0E2A30`. Foreground: `#F3F7F8`.
 - Icons in vocabulary cells are emoji. No icon fonts, no SVG icon library.
 
+## Release process (load-bearing — read before tagging anything)
+
+**Never create a release without an approved PR.** This is non-negotiable. The flow is:
+
+1. **Branch + commit + push** the implementation work.
+2. **Open a PR** with a clear summary, the `Test plan` checklist, and links to relevant spec/ADR files. CI runs on PR open and on every push.
+3. **Wait for Mat to review and merge.** Even if you have permission to merge, do not self-merge implementation PRs. The review/merge is Mat's checkpoint to approve the solution before it's user-visible.
+4. **Tag and release ONLY after Mat has merged AND signalled it's time to ship.** Don't tag the same day the PR lands unless he says so. Watch for explicit signals: "land it", "release", "ship it", "tag v0.x.y".
+5. `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z && gh release create vX.Y.Z --title "…" --notes "…"`.
+6. The release event triggers `.github/workflows/deploy-pages.yml`, which builds with `VITE_BASE=/NuinTalker/` and deploys to https://ashmere.github.io/NuinTalker/. The workflow auto-retries the first attempt because release-triggered deploys on this project consistently fail on the first try; a 30 s pause then a second `actions/deploy-pages@v4` invocation succeeds.
+
+**What this means in practice:** if you've finished implementing a spec, your job ends at "PR opened and CI green." Wait for the human signal before tagging. Don't anticipate.
+
+**Exceptions** (do not require a tagged release):
+- CI/workflow tweaks that don't touch user-visible behaviour can land without a release tag — the next user-facing release picks them up.
+- Documentation-only changes.
+- Test fixture additions.
+
+**No exceptions** for:
+- Behaviour changes the user will see (UI, gaze pipeline tuning, vocabulary).
+- Anything that touches the dwell selector, calibration math, or persistence.
+
 ## What to do when you find drift
 
 If you find code that conflicts with this guide or the constitution, surface it in the PR description and prefer fixing it in the same change set when the diff is small. If the conflict is larger, write an ADR proposing the change before touching the code.

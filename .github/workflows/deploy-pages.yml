@@ -64,8 +64,30 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      # Falls back to the retry's URL when the first attempt fails.
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy-retry.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      # The first release-triggered deploy reliably fails on this project (see
+      # the project's lesson-31 — observed 4-for-4: v0.1.0, v0.2.0, v0.2.1,
+      # v0.2.2 all failed with no error logged). The pattern is consistent
+      # enough that we auto-retry once. `continue-on-error` swallows the first
+      # failure; the retry runs only if the first attempt failed.
+      - name: Deploy to GitHub Pages (first attempt)
+        id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait briefly before retry
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry)
+        if: steps.deploy.outcome == 'failure'
+        id: deploy-retry
+        uses: actions/deploy-pages@v4
+
+      - name: Fail the job if both attempts failed
+        if: steps.deploy.outcome == 'failure' && steps.deploy-retry.outcome == 'failure'
+        run: |
+          echo "Both deploy attempts failed; manual intervention needed."
+          exit 1
